@@ -4,6 +4,7 @@ Usage:
     python eval/score.py data/test/sample.jsonl --segmenter syllable
     python eval/score.py data/test/sample.jsonl --segmenter botok
     python eval/score.py data/test/sample.jsonl --segmenter botok --botok-base-path ~/botok-data/dialect_packs
+    python eval/score.py data/test/sample.jsonl --segmenter upos
     python eval/score.py reviewed.jsonl --segmenter file --pred-file other.jsonl
 
 With `--segmenter file`, the cuts in `--pred-file` are scored as predictions,
@@ -139,6 +140,49 @@ def file_segmenter(path: Path) -> Callable[[str], list[str]]:
     return segment
 
 
+def upos_segmenter(model: str) -> Callable[[str], list[str]]:
+    """Yasuoka's BERT-UPOS tagger used as a segmenter (the model esupar wraps).
+
+    The model tags tokens with UPOS labels; `I-` marks a token that continues
+    the word before it, so every other token starts a word. Whitespace in
+    `raw` always starts a word. Needs torch and transformers.
+    """
+    import torch
+    from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(model)
+    net = AutoModelForTokenClassification.from_pretrained(model).eval()
+    labels = net.config.id2label
+    limit = tok.model_max_length if tok.model_max_length < 10**6 else 512
+
+    def tag(text: str, base: int, starts: set[int]) -> None:
+        enc = tok(text, return_offsets_mapping=True, return_tensors="pt")
+        if enc["input_ids"].shape[1] > limit:
+            # split at the middle shad or space and tag each half
+            mid = len(text) // 2
+            cuts = [m.end() for m in re.finditer(r"[\u0F0D-\u0F12\s]+", text)]
+            cut = min(cuts, key=lambda c: abs(c - mid)) if cuts else mid
+            tag(text[:cut], base, starts)
+            tag(text[cut:], base + cut, starts)
+            return
+        offsets = enc.pop("offset_mapping")[0].tolist()
+        with torch.no_grad():
+            ids = net(**enc).logits[0].argmax(-1).tolist()
+        for (a, b), i in zip(offsets, ids):
+            if a < b and not labels[i].startswith("I-"):
+                starts.add(base + a)
+
+    def segment(raw: str) -> list[str]:
+        starts: set[int] = {0}
+        tag(raw, 0, starts)
+        starts |= {m.end() for m in re.finditer(r"\s+", raw)}
+        bounds = sorted(starts) + [len(raw)]
+        words = [compact(raw[a:b]) for a, b in zip(bounds, bounds[1:])]
+        return [w for w in words if w]
+
+    return segment
+
+
 def tsegment_segmenter(model: str) -> Callable[[str], list[str]]:
     """A trained Tsegment model (folder or Hugging Face id). Needs torch and transformers."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -244,15 +288,17 @@ def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("test_file", type=Path)
-    ap.add_argument("--segmenter", choices=["syllable", "botok", "file", "tsegment"], default="syllable")
+    ap.add_argument("--segmenter", choices=["syllable", "botok", "upos", "file", "tsegment"], default="syllable")
     ap.add_argument("--botok-base-path", help="local folder with Botok dialect packs (for offline use)")
     ap.add_argument("--pred-file", type=Path, help="predictions for --segmenter file")
-    ap.add_argument("--model", help="model folder or Hugging Face id for --segmenter tsegment")
+    ap.add_argument("--model", help="model folder or Hugging Face id for --segmenter tsegment (or upos)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print gold and predicted cuts")
     args = ap.parse_args()
 
     if args.segmenter == "botok":
         segment = botok_segmenter(args.botok_base_path)
+    elif args.segmenter == "upos":
+        segment = upos_segmenter(args.model or "KoichiYasuoka/bert-base-tibetan-upos")
     elif args.segmenter == "file":
         if not args.pred_file:
             sys.exit("--segmenter file needs --pred-file")

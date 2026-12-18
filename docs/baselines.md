@@ -9,6 +9,7 @@ The scores are boundary F1. "With particles" also counts the `+` splits before f
 |---|---|---|---|---|---|
 | Syllable (split at every tsek) | 0.776 | 0.833 | 0.753 | 0.779 | 0.811 |
 | Botok 1.1.7 | 0.954 | 0.940 | 0.899 | 0.925 | 0.929 |
+| BERT-UPOS (Yasuoka) | 0.902 | 0.926 | 0.889 | 0.902 | 0.946 |
 
 ## Native-reviewed subset (ids 1–500)
 
@@ -16,6 +17,11 @@ The scores are boundary F1. "With particles" also counts the `+` splits before f
 |---|---|---|---|---|---|
 | Syllable | 0.768 | 0.832 | 0.750 | 0.772 | 0.804 |
 | Botok 1.1.7 | 0.947 | 0.944 | 0.898 | 0.921 | 0.925 |
+| BERT-UPOS (Yasuoka) | 0.897 | 0.924 | 0.884 | 0.897 | 0.941 |
+
+The type columns use the "with particles" view.
+
+BERT-UPOS is `KoichiYasuoka/bert-base-tibetan-upos`, the model that esupar wraps. It runs through `eval/score.py --segmenter upos`, which calls transformers directly rather than esupar. It never splits fused particles (འི ས ར …) off the syllable, so it loses recall in the "with particles" view. On whole words it is the strongest baseline: its "words only" score of 0.946 beats Botok's 0.929.
 
 The two sets give nearly the same results, so the unreviewed rows (501–900) don't change the picture.
 
@@ -41,8 +47,24 @@ The gap is largest on modern text. This is the text type that Botok's dictionary
 
 Caveat: part of this gap comes from different rules, not from Botok errors. Botok follows its own word list, and the benchmark follows `docs/rules.md`. Most of the compounds above are standard dictionary words, so they are true misses for any segmenter meant to find words.
 
-## Still to do (plan Phase 5)
+## Moore & Li 2026 (outside data)
 
-- Add an esupar / Yasuoka BERT-UPOS segmenter option and score it.
-- Score the Moore et al. 100-utterance set, and check that Botok reproduces their 0.569 (`scripts/convert_moore.py`).
-- Tsegment itself is scored on this benchmark **once**, at release (Phase 7).
+The set is 100 Lhasa news-speech utterances from Moore & Li (arXiv 2610.27002), released under CC-BY-4.0 by `billingsmoore/tibetan-word-segmentation-ds` on Hugging Face. `scripts/convert_moore.py` converts it into our format, and the result is in `data/external/moore2026.jsonl`. One row (63) doesn't rebuild its raw text, so 99 are scored. The data follows Moore & Li's word rules, not ours, so treat these scores as secondary evidence.
+
+| Segmenter | All (with particles) | All (words only) | Paper |
+|---|---|---|---|
+| Syllable | 0.603 | 0.603 | — |
+| Botok 1.1.7 | 0.661 | 0.704 | 0.569 |
+| BERT-UPOS (Yasuoka) | 0.768 | 0.768 | 0.693 |
+
+**Does Botok reproduce 0.569? No, and the gap is in the Botok setup, not the scorer.**
+
+- Our converted gold marks 41.0% of syllable gaps as word boundaries. The paper reports 41.1%, so the conversion matches.
+- In our run, Botok marks 76.3% of the gaps. The paper reports 86.7%, so their Botok split more. That points to a different Botok version or configuration.
+- Both tools score about 0.08–0.09 higher here than in the paper, and the ranking matches: syllable < Botok < BERT-UPOS.
+
+Every tool scores far lower here than on benchmark v1. This set has long, run-on spoken utterances, and its rules join more syllables into one word than ours do. The recall of 0.97–1.00 shows that every tool over-splits relative to this gold.
+
+## Still to do
+
+- Tsegment itself is scored on this benchmark **once**, at release (Phase 7), alongside the three baselines above.
