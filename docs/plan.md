@@ -98,6 +98,16 @@ The current open-question list gets answered by these rules. Edge cases go into 
 - **Optional later:** dictionary-match features, but only once the botok-data licence is clear.
 **Done when** the model beats Botok on the dev set, by text type.
 
+**Result, first run (2026-12-18):** `KoichiYasuoka/bert-base-tibetan`, 1 epoch, batch 32, lr 5e-5, free Colab T4 (about 45 minutes). Full dev set, boundary F1 (with particles / words only):
+
+| Type | Sentences | Syllable baseline | Botok | Tsegment |
+|---|---|---|---|---|
+| classical | 25,995 | 0.803 / 0.846 | 0.962 / 0.969 | **0.982 / 0.982** |
+| modern | 3,685 | 0.783 / 0.810 | 0.936 / 0.938 | **0.970 / 0.970** |
+| all | 29,680 | 0.801 / 0.842 | 0.959 / 0.965 | **0.980 / 0.980** |
+
+Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set has no colloquial text, and its gold cuts come from WeBuddhist (converted to our rules), so this is not the final claim: that comes from benchmark v1. The UTibetNLP comparison run is still to come.
+
 ### Phase 7: Final score and release
 - Score benchmark v1 **once** and publish the table in the README.
 - `pip install tsegment` → `from tsegment import segment`. The model downloads from the HF Hub on first use and runs on a CPU.
