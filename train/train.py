@@ -9,6 +9,9 @@ benchmark (data/test/) is never read here.
 Every --eval-every steps it scores a fixed dev sample with eval/score.py's
 measure(), and keeps the model with the best "with particles" F1 in OUT/best.
 At the end it scores the whole dev set and writes OUT/metrics.json.
+
+With --resume it continues from OUT/last (saved at every evaluation), so a
+Colab disconnect costs at most --eval-every steps.
 """
 from __future__ import annotations
 
@@ -113,6 +116,7 @@ def main() -> int:
     ap.add_argument("--eval-every", type=int, default=2000)
     ap.add_argument("--eval-rows", type=int, default=3000, help="dev rows scored during training")
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--resume", action="store_true", help="continue from OUT/last if it exists")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -127,9 +131,11 @@ def main() -> int:
         log.flush()
 
     say(f"model {args.model} on {device}; args {vars(args)}")
+    last = args.out / "last"
+    resuming = args.resume and (last / "train_state.pt").exists()
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForTokenClassification.from_pretrained(
-        args.model, num_labels=len(TAGS),
+        last if resuming else args.model, num_labels=len(TAGS),
         id2label=dict(enumerate(TAGS)), label2id=TAG2ID,
     ).to(device)
 
@@ -143,7 +149,6 @@ def main() -> int:
     say(f"train rows {len(train_rows)}, skipped {skipped}, examples {len(examples)}, "
         f"tokens {total}, [UNK] {unk / max(total, 1):.4f}")
 
-    rng = random.Random(args.seed)
     steps_per_epoch = (len(examples) + args.batch_size - 1) // args.batch_size
     total_steps = int(steps_per_epoch * args.epochs)
     if args.max_steps:
@@ -153,7 +158,15 @@ def main() -> int:
     use_amp = device == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    best, step, t0, running = -1.0, 0, time.time(), 0.0
+    best, step, running = -1.0, 0, 0.0
+    if resuming:
+        state = torch.load(last / "train_state.pt", map_location=device, weights_only=False)
+        opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"])
+        scaler.load_state_dict(state["scaler"])
+        best, step = state["best"], state["step"]
+        say(f"resumed from {last} at step {step} (best so far {best})")
+    start_step, t0 = step, time.time()
     model.train()
 
     def checkpoint(tag: str) -> None:
@@ -166,9 +179,15 @@ def main() -> int:
             model.save_pretrained(args.out / "best")
             tokenizer.save_pretrained(args.out / "best")
             say(f"  saved best (dev sample F1 {f1})")
+        model.save_pretrained(last)
+        tokenizer.save_pretrained(last)
+        torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "scaler": scaler.state_dict(),
+                    "best": best, "step": step}, last / "train_state.pt")
 
     while step < total_steps:
-        for batch in make_batches(examples, args.batch_size, rng):
+        epoch, done = divmod(step, steps_per_epoch)
+        # Same seed per epoch, so a resumed run sees the same batch order and skips what it did.
+        for batch in make_batches(examples, args.batch_size, random.Random(args.seed + epoch))[done:]:
             ids, mask, labels = (t.to(device) for t in collate(examples, batch, tokenizer.pad_token_id))
             with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
                 loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss
@@ -182,7 +201,7 @@ def main() -> int:
             step += 1
             running = 0.98 * running + 0.02 * loss.item() if step > 1 else loss.item()
             if step % 100 == 0 or step == total_steps:
-                rate = step / (time.time() - t0)
+                rate = (step - start_step) / (time.time() - t0)
                 say(f"step {step}/{total_steps} loss {running:.4f} "
                     f"{rate:.2f} steps/s, about {(total_steps - step) / rate / 60:.0f} min left")
             if step % args.eval_every == 0:
