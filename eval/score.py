@@ -4,6 +4,11 @@ Usage:
     python eval/score.py data/test/sample.jsonl --segmenter syllable
     python eval/score.py data/test/sample.jsonl --segmenter botok
     python eval/score.py data/test/sample.jsonl --segmenter botok --botok-base-path ~/botok-data/dialect_packs
+    python eval/score.py reviewed.jsonl --segmenter file --pred-file other.jsonl
+
+With `--segmenter file`, the cuts in `--pred-file` are scored as predictions,
+matched to the gold rows by `raw`. Use it to measure agreement between two
+annotators, or between a reviewed file and the file before review.
 
 Each line of the test file is a JSON object with at least `id`, `type`, `raw`
 and `cut`. In `cut`, a space marks a word boundary and `+` marks an attached
@@ -34,8 +39,10 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 # Tibetan letters, vowel signs and subjoined letters. Tsek (U+0F0B) and shad
-# (U+0F0D) are outside this range on purpose.
-LETTER = re.compile(r"[\u0F40-\u0FBC]")
+# (U+0F0D) are outside this range on purpose, and so are the visarga ཿ (U+0F7F)
+# and the signs U+0F88-0F8C (e.g. ྋ before names): a word can end at them
+# without a tsek, so a cut there is a word boundary, not a split syllable.
+LETTER = re.compile(r"[\u0F40-\u0F7E\u0F80-\u0F87\u0F8D-\u0FBC]")
 WHITESPACE = re.compile(r"\s+")
 TSEKS = {"\u0F0B", "\u0F0C"}
 
@@ -115,6 +122,19 @@ def botok_segmenter(base_path: str | None) -> Callable[[str], list[str]]:
 
     def segment(raw: str) -> list[str]:
         return [t.text for t in wt.tokenize(raw, split_affixes=True)]
+
+    return segment
+
+
+def file_segmenter(path: Path) -> Callable[[str], list[str]]:
+    """Predictions read from another file in the test-set format, matched by `raw`."""
+    cuts = {compact(r["raw"]): r["cut"] for r in load(path)}
+
+    def segment(raw: str) -> list[str]:
+        cut = cuts.get(compact(raw))
+        if cut is None:
+            return []
+        return [t for t in re.split(r"[\s+]+", cut) if t]
 
     return segment
 
@@ -209,13 +229,18 @@ def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("test_file", type=Path)
-    ap.add_argument("--segmenter", choices=["syllable", "botok"], default="syllable")
+    ap.add_argument("--segmenter", choices=["syllable", "botok", "file"], default="syllable")
     ap.add_argument("--botok-base-path", help="local folder with Botok dialect packs (for offline use)")
+    ap.add_argument("--pred-file", type=Path, help="predictions for --segmenter file")
     ap.add_argument("-v", "--verbose", action="store_true", help="print gold and predicted cuts")
     args = ap.parse_args()
 
     if args.segmenter == "botok":
         segment = botok_segmenter(args.botok_base_path)
+    elif args.segmenter == "file":
+        if not args.pred_file:
+            sys.exit("--segmenter file needs --pred-file")
+        segment = file_segmenter(args.pred_file)
     else:
         segment = syllable_segmenter()
 

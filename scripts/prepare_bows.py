@@ -29,7 +29,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-LETTER = re.compile(r"[\u0F40-\u0FBC]")
+LETTER = re.compile(r"[\u0F40-\u0F7E\u0F80-\u0F87\u0F8D-\u0FBC]")
 NOISE = re.compile(r"[A-Za-z{}\[\]<>]")
 SHAD = re.compile(r"^[\u0F0D-\u0F14\s]+$")
 
