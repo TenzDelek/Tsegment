@@ -18,7 +18,7 @@ What exists and gets reused:
 - **Benchmark sources (decided 2026-12-18):**
   - Modern: VOA Tibetan news. VOA's own content is public domain; wire stories and anything from before 2013 are excluded.
   - Colloquial: sentences we write ourselves.
-  - Classical: public-domain works from MonlamAI e-texts. Each one is checked against the training data first, because the Marpa biography turned out to be in it already.
+  - Classical: public-domain works from MonlamAI e-texts. Each one is checked against the training data first, because the Marpa biography turned out to be in it already. In use so far: ལྡེའུ་ཆོས་འབྱུང་ (BO0714) and བུ་སྟོན་ཆོས་འབྱུང་ (BO0747).
 
 ## Architecture
 

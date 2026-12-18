@@ -98,7 +98,7 @@ Shad, ornaments and other marks are separate from words (see Format).
 
 1. **Collect** raw sentences from shareable sources, one per line. Record the source and licence.
 2. **Draft:** Claude cuts them by following these rules, not with Botok, so the reviewer isn't anchored to Botok's answer. Rows go into `data/test/drafts.jsonl` with `drafted_by`.
-3. **Review:** a native speaker corrects every row and fills `reviewed_by`. Any new decision goes in the log below.
+3. **Review:** `scripts/review_sheet.py export` writes a plain-text sheet. A native speaker corrects every row there, and `review_sheet.py import` reads it back and fills `reviewed_by`. Any new decision goes in the log below.
 4. **Accept:** the reviewed row moves to `data/test/benchmark_v1.jsonl`.
 5. **Agreement check:** a second native speaker cuts 50 sentences independently, and we report the F1 between the two.
 6. **Freeze:** at about 900 sentences, tag the file `benchmark-v1`. Any later change makes a new version.

@@ -30,6 +30,7 @@ scripts/draft_cuts.py    Botok's cut in the test-set format (for comparing tools
 scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
 scripts/convert_bows.py  converts that data to the Tsegment rules
 scripts/check_overlap.py checks benchmark sentences against the training data
+scripts/review_sheet.py  turns drafts into a plain-text review sheet and reads it back
 src/tsegment/            the segmenter (work in progress)
 ```
 
