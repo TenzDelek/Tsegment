@@ -1,75 +1,114 @@
-# Segmentation rules
+# Tsegment segmentation rules
 
-These rules decide where one word ends and the next begins in the Tsegment
-benchmark. Every cut in `data/test/` must follow them. When a new case comes
-up, the decision is written here first, with an example, and then applied to
-every sentence.
+These rules decide where one word ends and the next begins. Every cut in the benchmark (`data/test/`) and in the converted training data must follow them. When a new case comes up, the decision is written in the [Decisions](#decisions) log, with an example, before it is applied.
 
-Status: **draft**. Only the format conventions are settled. The language
-questions below are waiting for review.
+**Version:** v1 draft. **Status:** waiting for review by a native speaker. Nothing in the benchmark is final until these rules are approved.
 
-## How sentences get into the benchmark
+## Principles
 
-1. **Collect.** Put raw sentences in a text file, one per line. Note where they
-   come from and whether we may publish them.
-2. **Draft.** Let Botok make a first cut:
-   ```bash
-   python scripts/draft_cuts.py batch.txt --type modern --source "..." --start-id 101 >> data/test/drafts.jsonl
-   ```
-3. **Review.** Correct each `cut` by hand against these rules. Add a rule
-   here whenever a decision is new. Put any doubt in `note`.
-4. **Accept.** Move the reviewed row to `data/test/benchmark.jsonl` and clear
-   the "DRAFT" note.
-5. **Freeze.** At 500–1,000 reviewed sentences, tag the file as benchmark v1.
-   Any later change makes a new version (v1.1, v2), never a silent edit.
+Three principles sit behind every rule. When two rules seem to conflict, they decide:
 
-Benchmark sentences are never used for training.
+1. **Grammar decides the cut.** A word is one lexical unit, and a grammatical particle is its own word. The cut doesn't depend on any particular dictionary or tool.
+2. **Consistency beats nuance.** When a rule would need guessing to apply, choose the version two careful annotators would make the same way. A cut that is always made the same way is worth more than a subtle cut made differently each time.
+3. **The same rules for every register.** Classical, modern and colloquial text follow one rule set. Colloquial forms get rules only where they bring new particles or auxiliaries.
 
-## Format conventions (settled)
+## Format
 
 | Rule | Example |
 |---|---|
 | A space marks a word boundary. | `སེམས་ཅན་ ཐམས་ཅད་` |
 | The tsek stays with the syllable before it. | `བདེ་བ་ དང་` |
-| `+` marks a particle attached inside a syllable. | `བདེ་བ+འི་`, `ལྡན་པ+ར་`, `ཚོ+ས་` |
-| Punctuation is its own token, cut off from the word. | `ཡོད །` |
-| Splits inside a run of punctuation are not scored. `། །` and `།།` count the same. | |
-| Removing every space and `+` from `cut` must give back `raw` exactly. | |
+| `+` marks a particle fused inside a syllable. | `བདེ་བ+འི་` |
+| Punctuation is its own token. Splits inside a run of punctuation (`། །` vs `།།`) are not scored. | `ཡོད །` |
+| Removing every space and `+` from `cut` must give back `raw` exactly. | n/a |
 
-## Language questions (open)
+## Rules
 
-Each needs a decision and an example. These came from the draft sentences
-and from comparing Botok with the reviewed Bo-word-segmentation-data.
+### R1. A word is a lexical unit, including its derivational suffix
+A noun, verb, adjective or adverb stays one word together with its suffixes: པ བ མ པོ བོ མོ ཅན མཁན པ་པོ ཅན་མ.
+- `ལྡན་པ` · `མགྱོགས་པོ་` · `སློབ་ཕྲུག་` · `བྱེད་མཁན་`
+- A nominalized verb is one word: `བྱེད་པ་`, `ཡོད་པ་`.
 
-### Verb endings and auxiliaries
-- [ ] Is `བྱེད་ཀྱི་ཡོད` one word, or `བྱེད་ ཀྱི་ ཡོད`? (sample id 3)
-- [ ] Is `གྱུར་ཅིག` one word, or `གྱུར་ ཅིག`? (sample id 2)
-- [ ] Are `བཞིན་` and `ཡོད` separate words in `འགྲོ་བཞིན་ཡོད`? (sample id 4)
-- [ ] Is a final `འོ` attached (`མཆི+འོ`) or part of the verb (`མཆིའོ`)? (sample id 1)
+*Why:* these suffixes don't carry meaning on their own. They make the word.
 
-### Compounds and new words
-- [ ] Are modern compounds one word: `གློག་ཀླད་`, `གཞི་གྲངས་`, `རྩིས་འཕྲུལ་`, `དྲ་རྒྱ`? (The reviewed data joins them, and Botok splits them.)
-- [ ] Is `མི་བཟོས་རིག་ནུས་` one word, or `མི་བཟོས་ རིག་ནུས་`? (sample id 4)
-- [ ] Is `ཁྱེད་རང་` one word? (sample id 6)
-- [ ] General test: when is a phrase of two nouns one word? (For example: it has a meaning of its own, or it is in a dictionary.)
+### R2. A lexicalized compound is one word
+A multi-syllable unit is one word if **any** of these holds:
+- (a) its meaning is not just the sum of its parts (`སེམས་ཅན་` "sentient being", `ཁྱེད་རང་` "you");
+- (b) it is a headword in a standard dictionary (Tsikchen / Monlam);
+- (c) it is a fixed technical or modern term naming one concept (`གཞི་གྲངས་`, `གློག་ཀླད་`, `རྩིས་འཕྲུལ་`, `དྲ་རྒྱ`, `མི་བཟོས་རིག་ནུས་`).
 
-### Particles
-- [ ] Is `ཕྱིར་` one word, or `ཕྱི+ར་`? (The reviewed data splits it, and Botok does not.)
-- [ ] Is `ཡོངས་སུ་` one word, or `ཡོངས་ སུ་`? (The reviewed data splits it.)
-- [ ] Is `སྐྱབས་སུ་` cut as `སྐྱབས་ སུ་`? (sample id 1)
+If none holds, it is a phrase: cut it into its words (`ཆུ་ ཚ་པོ་`).
 
-### Colloquial
-- [ ] `ཁོ་ན་གི་འདུག`: is it `ཁོ་ ན་ གི་ འདུག`? (Botok makes `ཁོ་ན་` one word.) (sample id 5)
-- [ ] Is the sentence-final `གས` one word or `ག+ས`? (sample id 7)
-- [ ] Is `ག་པར་` one word, or `ག་པ+ར་`? (sample id 6)
+*Why:* a learned segmenter should find units of meaning, and new technical vocabulary is exactly where dictionary tools fail.
+
+### R3. Free grammatical particles are separate words
+Case markers, connectives, converbs, adverbializers and final or imperative particles stand alone when they are written as their own syllable:
+`ཀྱི་ གྱི་ གི་ ཡི་ ཀྱིས་ གྱིས་ གིས་ ཡིས་ ལ་ ན་ ཏུ་ དུ་ སུ་ རུ་ ནས་ ལས་ དང་ ཅིང་ ཞིང་ ཤིང་ སྟེ་ ཏེ་ དེ་ ཀྱང་ ཡང་ འང་ ཅིག་ ཞིག་ ཤིག་ གམ་ ངམ་ …`
+- `སྐྱབས་ སུ་` · `ཡོངས་ སུ་` · `གྱུར་ ཅིག`
+
+The case marker is still cut off when the phrase looks fixed (`ཡོངས་ སུ་`). Rule R2 covers only words; it does not glue particles onto them.
+
+### R4. A fused particle is split with `+`
+When a particle is written fused into the last syllable of the word before it, split it with `+`. This is a closed set: **འི ས ར འམ འང འོ**.
+- `བདེ་བ+འི་` · `ཚོ+ས་` · `ལྡན་པ+ར་` · `མཆི+འོ` · `ཕྱི+ར་` · `ག་པ+ར་`
+
+The split happens **only** when that letter is a particle. A final ས or ར that belongs to the word itself is not split (`གས`, `ཡར་`, `ཕར་`).
+
+*Why:* this is mechanical and consistent. The "words only" score ignores these splits, so register-specific habits don't affect the main comparison.
+
+### R5. A verb phrase is cut into the verb, its auxiliaries and its particles
+The main verb is one word. Tense, aspect and evidential auxiliaries (`ཡོད་ ཡིན་ འདུག་ རེད་ བཞིན་ མྱོང་ ཚར་ …`) and the particles that link them (`ཀྱི་ གི་ ནས་ …`) are each a separate word.
+- `བྱེད་ ཀྱི་ ཡོད` · `འགྲོ་ བཞིན་ ཡོད` · `ཕེབས་ ཀྱི་ ཡིན` · `ན་ གི་ འདུག`
+
+*Why:* auxiliaries combine freely, and the same verb takes many of them. Treating each combination as one word would make the word list endless.
+
+### R6. A negation is separate unless lexicalized
+`མི་` and `མ་` before a verb are separate words: `མི་ འགྲོ`, `མ་ བྱས`. When the result is lexicalized (rule R2), it stays one word: `མི་རྟག་པ`, `མ་རིག་པ`.
+
+Note: in `མི་བཟོས་` the syllable `མི` means "person", not "not", so it is not a negation.
+
+### R7. Names and numbers
+A multi-syllable proper name is one word: `བཀྲ་ཤིས་`, `ལྷ་ས་`. A name plus a title or honorific is cut into words: `བཀྲ་ཤིས་ ལགས་`.
+
+A number expression is one word (`བཅུ་གཉིས་`, `༡༩༥༩`). Digits stay together.
+
+### R8. Punctuation
+Shad, ornaments and other marks are separate from words (see Format).
+
+## The 14 open questions, answered by these rules
+
+Mark each one ✅ (agree) or write your correction.
+
+| # | Case | Cut | Rule |
+|---|---|---|---|
+| 1 | `བྱེད་ཀྱི་ཡོད` | `བྱེད་ ཀྱི་ ཡོད` | R5 |
+| 2 | `གྱུར་ཅིག` | `གྱུར་ ཅིག` | R3 |
+| 3 | `འགྲོ་བཞིན་ཡོད` | `འགྲོ་ བཞིན་ ཡོད` | R5 |
+| 4 | `མཆིའོ` | `མཆི+འོ` | R4 |
+| 5 | `གློག་ཀླད་`, `གཞི་གྲངས་`, `རྩིས་འཕྲུལ་`, `དྲ་རྒྱ` | one word each | R2c |
+| 6 | `མི་བཟོས་རིག་ནུས་` | one word | R2c (and R6 note) |
+| 7 | `ཁྱེད་རང་` | one word | R2a |
+| 8 | When are two nouns one word? | The R2 tests (a)–(c); otherwise cut | R2 |
+| 9 | `ཕྱིར་` | `ཕྱི+ར་` | R4 |
+| 10 | `ཡོངས་སུ་` | `ཡོངས་ སུ་` | R3 |
+| 11 | `སྐྱབས་སུ་` | `སྐྱབས་ སུ་` | R3 |
+| 12 | `ཁོ་ན་གི་འདུག` | `ཁོ་ ན་ གི་ འདུག` | R5 (ན = "be ill") |
+| 13 | final `གས` | `གས` (one word, not `ག+ས`) | R4 |
+| 14 | `ག་པར་` | `ག་པ+ར་` | R4 |
+
+## How sentences get into the benchmark
+
+1. **Collect** raw sentences from shareable sources, one per line. Record the source and licence.
+2. **Draft:** Claude cuts them by following these rules, not with Botok, so the reviewer isn't anchored to Botok's answer. Rows go into `data/test/drafts.jsonl` with `drafted_by`.
+3. **Review:** a native speaker corrects every row and fills `reviewed_by`. Any new decision goes in the log below.
+4. **Accept:** the reviewed row moves to `data/test/benchmark_v1.jsonl`.
+5. **Agreement check:** a second native speaker cuts 50 sentences independently, and we report the F1 between the two.
+6. **Freeze:** at about 900 sentences, tag the file `benchmark-v1`. Any later change makes a new version.
+
+Benchmark sentences are never used for training. `scripts/draft_cuts.py` (Botok drafts) stays only for comparing tools.
 
 ## Decisions
 
-Write each decision here once it is made: the rule, one or two examples, and
-the date.
+Add each decision here: number, date, rule, examples.
 
-<!-- Example:
-### D1. Modern compounds are one word (2026-12-xx)
-A compound that names one thing is one word, even if its parts are words too.
-`གློག་ཀླད་`, `རྩིས་འཕྲུལ་`
--->
+<!-- D1 (2026-12-xx) — … -->

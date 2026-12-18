@@ -1,6 +1,6 @@
-"""Draft cuts for new benchmark sentences, for a person to correct.
+"""Write Botok's cut of raw sentences in the test-set format.
 
-Botok cuts each sentence first, written in the test-set format (space between
+Each sentence is cut by Botok and written in the test-set format (space between
 words, `+` before an attached particle). The output is a starting point only:
 every row is marked as a draft until it has been reviewed against docs/rules.md.
 

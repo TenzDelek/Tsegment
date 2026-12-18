@@ -22,9 +22,11 @@ Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
 ```
 data/test/               hand-checked test sentences (JSONL)
+docs/plan.md             project plan: phases, decisions, risks
+docs/research.md         base models, datasets and prior work, with sources
 docs/rules.md            segmentation rules and how sentences enter the benchmark
 eval/score.py            scores a segmenter against the test set
-scripts/draft_cuts.py    Botok first drafts of new benchmark sentences, for review
+scripts/draft_cuts.py    Botok's cut in the test-set format (for comparing tools)
 scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
 src/tsegment/            the segmenter (work in progress)
 ```
@@ -80,7 +82,7 @@ The script prints precision, recall and F1 for word boundaries, overall and for 
 
 ## Adding benchmark sentences
 
-See [docs/rules.md](docs/rules.md). In short: Botok drafts the cut with `scripts/draft_cuts.py`, a person corrects it against the rules, and only reviewed rows enter the benchmark.
+See [docs/rules.md](docs/rules.md). In short: cuts are drafted by following the rules (not with Botok, so reviewers aren't anchored to its answers), a native speaker reviews every row, and only reviewed rows enter the benchmark.
 
 ## License
 
