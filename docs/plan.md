@@ -16,7 +16,7 @@ What exists and gets reused:
 - **Annotation:** Claude drafts many sentences, and the user (a native speaker) reviews every one. The teacher is optional, for hard cases and an agreement check.
 - **Compute:** free Colab or Kaggle GPU.
 - **Benchmark sources (decided 2026-12-18):**
-  - Modern: VOA Tibetan news. VOA's own content is public domain; wire stories and anything from before 2013 are excluded. Added 2026-12-19: Tibet Times (tibettimes.net), news written in Tibetan by Tibetans rather than translated. Its articles are copyrighted. The user has a contact there and is arranging permission. Each row records its article URL, and **written permission must be on file before benchmark v1 is published**; otherwise those rows are removed.
+  - Modern: VOA Tibetan news. VOA's own content is public domain; wire stories and anything from before 2013 are excluded. Added 2026-12-19: Tibet Times (tibettimes.net), news written in Tibetan by Tibetans rather than translated. Its articles are copyrighted. The user has a contact there and is arranging permission. Each row records its article URL, and **written permission must be on file before benchmark v1 is published**; otherwise those rows are removed. Also added 2026-12-19: Voice of Tibet (vot.org), using the Tibetan headline summaries of its broadcasts. The same condition applies: written permission must be on file before publishing, or those rows are removed.
   - Colloquial: sentences we write ourselves.
   - Classical: public-domain works from MonlamAI e-texts. Each one is checked against the training data first, because the Marpa biography turned out to be in it already. In use so far: ལྡེའུ་ཆོས་འབྱུང་ (BO0714) and བུ་སྟོན་ཆོས་འབྱུང་ (BO0747).
 
