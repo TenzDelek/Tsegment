@@ -117,6 +117,17 @@ Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set
 - Publish the model card and the dataset card (benchmark, rules, converted training data if WeBuddhist allows).
 - Share with the org and OpenPecha as evidence, framed constructively.
 
+### To do: fix compound joins in the training data (found 2026-12-19, starts 2026-12-20)
+
+**The problem.** A local test of ky-e1 on new sentences found two issues. First, it splits compounds that our rules keep whole: ཁྱེད་ རང, ད་ རིང, བོད་ མི, རྒྱལ་ ཚོགས, སྒྲིག་ འཛུགས, གློག་ ཀླད, ལྔ་ བརྒྱ. Second, it cuts Latin text into single letters (`W H O`). The cause of the first is the training data: it cuts these words both ways, and mostly as split (ཁྱེད་རང is whole 219 times and split 1007 times; བོད་མི 237 and 2327). The Phase 3 converter fixed particles but never joined compounds. The dev set is cut the same way, so the 0.98 dev score couldn't show this. The benchmark is **not** scored until this is fixed.
+
+1. [ ] Build a compound list **without using the benchmark**. Mine the syllable n-grams that the training data cuts both ways, and add common modern and colloquial words. The user reviews the list against `docs/rules.md`.
+2. [ ] Rewrite the training and dev data with the list, so every listed word is joined everywhere. This adds a join step to `scripts/convert_bows.py`.
+3. [ ] Build a dev set under our rules, about 150 sentences, kept separate from the benchmark. Use leftover Tibet Times and VOT sentences plus new colloquial ones, check overlap with the benchmark and training data, and have the user review it. Tuning uses this dev set only.
+4. [ ] Fix the Latin and number handling in `src/tsegment/segmenter.py`, so a run of Latin letters or digits stays one word.
+5. [ ] Retrain ky-e1 on Colab, then check the result on the new dev set and the local test sentences.
+6. [ ] Then continue with Phase 7: score benchmark v1 once.
+
 ## Order and dependencies
 
 Phase 1 → 2 → (3 and 4 in parallel: 3 is mostly code, 4 is mostly review) → 5 → 6 → 7.
