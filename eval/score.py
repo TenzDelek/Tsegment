@@ -139,6 +139,15 @@ def file_segmenter(path: Path) -> Callable[[str], list[str]]:
     return segment
 
 
+def tsegment_segmenter(model: str) -> Callable[[str], list[str]]:
+    """A trained Tsegment model (folder or Hugging Face id). Needs torch and transformers."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from tsegment.segmenter import Segmenter
+
+    seg = Segmenter(model)
+    return seg.segment
+
+
 # --- scoring ----------------------------------------------------------------
 
 class Counts:
@@ -170,7 +179,8 @@ def load(path: Path) -> list[dict]:
     return rows
 
 
-def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) -> int:
+def measure(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool = False):
+    """Count boundary hits per text type, in both views. Used by score() and training."""
     full: dict[str, Counts] = defaultdict(Counts)
     words: dict[str, Counts] = defaultdict(Counts)
     sentences: dict[str, int] = defaultdict(int)
@@ -209,6 +219,11 @@ def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) 
             print(f"  gold: {show(raw, gold)}")
             print(f"  pred: {show(raw, pred)}")
 
+    return full, words, sentences, skipped
+
+
+def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) -> int:
+    full, words, sentences, skipped = measure(rows, segment, verbose)
     kinds = sorted(k for k in sentences if k != "ALL") + ["ALL"]
     header = f"{'type':<12}{'sent':>6}   {'P':>6}{'R':>6}{'F1':>6}   {'P':>6}{'R':>6}{'F1':>6}"
     print()
@@ -229,9 +244,10 @@ def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("test_file", type=Path)
-    ap.add_argument("--segmenter", choices=["syllable", "botok", "file"], default="syllable")
+    ap.add_argument("--segmenter", choices=["syllable", "botok", "file", "tsegment"], default="syllable")
     ap.add_argument("--botok-base-path", help="local folder with Botok dialect packs (for offline use)")
     ap.add_argument("--pred-file", type=Path, help="predictions for --segmenter file")
+    ap.add_argument("--model", help="model folder or Hugging Face id for --segmenter tsegment")
     ap.add_argument("-v", "--verbose", action="store_true", help="print gold and predicted cuts")
     args = ap.parse_args()
 
@@ -241,6 +257,10 @@ def main() -> int:
         if not args.pred_file:
             sys.exit("--segmenter file needs --pred-file")
         segment = file_segmenter(args.pred_file)
+    elif args.segmenter == "tsegment":
+        if not args.model:
+            sys.exit("--segmenter tsegment needs --model")
+        segment = tsegment_segmenter(args.model)
     else:
         segment = syllable_segmenter()
 

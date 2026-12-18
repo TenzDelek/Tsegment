@@ -31,7 +31,10 @@ scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
 scripts/convert_bows.py  converts that data to the Tsegment rules
 scripts/check_overlap.py checks benchmark sentences against the training data
 scripts/review_sheet.py  turns drafts into a plain-text review sheet and reads it back
-src/tsegment/            the segmenter (work in progress)
+src/tsegment/            the segmenter: labels.py (syllable tags), encoding.py, segmenter.py
+tests/check_labels.py    cut -> tags -> cut round trip on any data file
+train/train.py           fine-tunes a Tibetan BERT on the converted data
+train/colab.ipynb        runs data building and training on a free Colab GPU
 ```
 
 ## Training data

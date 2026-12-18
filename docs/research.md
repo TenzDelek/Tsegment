@@ -53,3 +53,14 @@ Primary-source facts behind the choices in [plan.md](plan.md). Checked December 
 | Gemini | 42.4% | 0.656 | 0.799 |
 
 The paper says Botok "keeps an unrecognized syllable as a separate token". It does not use the word "over-segments". Its own caveats: one annotator, news speech, Lhasa dialect only. The rounded "87% vs 41%" figures appear in [arXiv 2610.13398](https://arxiv.org/html/2610.13398v1).
+
+## Tokenizer check on our data (2026-12-18)
+
+Both tokenizers were loaded with `AutoTokenizer.from_pretrained` (transformers 5.27) and run on 200k tokens of `data/dev/tsegment_dev.jsonl`. Both split each syllable from its tsek, so a syllable is usually one token.
+
+| Model | [UNK] rate | Example |
+|---|---|---|
+| `KoichiYasuoka/bert-base-tibetan` | 0.0% | `མིའི` → `མིའི` |
+| `UTibetNLP/tibetan_bert` | 2.5% | `མིའི` → `[UNK]` |
+
+Note: in transformers 5, `BertTokenizer(vocab_file=...)` silently loads no vocabulary, so every token becomes [UNK]. Use `from_pretrained` with the model folder.

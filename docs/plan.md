@@ -72,6 +72,8 @@ The current open-question list gets answered by these rules. Edge cases go into 
 - Output `data/train/tsegment_train.jsonl` and `data/dev/tsegment_dev.jsonl`.
 **Done when** the agreement target is met, or the gap is documented.
 
+**Result (2026-12-18):** the owner reviewed all 200 chunks and changed none (100% boundary agreement). Phase 3 is done.
+
 ### Phase 4: Benchmark v1 (`data/test/benchmark_v1.jsonl`)
 - **Size:** about 300 sentences per type (classical, modern, colloquial), about 900 in total.
 - **Sources:** shareable text only, with the source recorded per row. Candidates are OpenPecha or BDRC open texts for classical, and open-licence news or government text for modern. Colloquial sentences are written by us (decided 2026-12-18).
@@ -91,7 +93,7 @@ The current open-question list gets answered by these rules. Edge cases go into 
 
 ### Phase 6: Model (`src/tsegment/`, `train/`)
 - **Task:** syllable tagging with 4 tags: `B`, `I`, `B+P`, `I+P`. The `+P` tags mean the syllable carries a fused particle, which is split by the closed particle set from rule 4. The syllabifier and tag↔cut conversion go in `src/tsegment/labels.py`. This reuses the logic of `to_cut()` from prepare_bows.py and `gold_boundaries()` from score.py.
-- **Base encoder:** fine-tune both shortlisted models (`UTibetNLP/tibetan_bert`, `KoichiYasuoka/bert-base-tibetan`) with the same settings and keep the better one on dev. If the two tie, prefer UTibetNLP for its clean provenance. Both tokenizers split on the tsek, so each syllable starts a new token. The label goes on the first sub-token, and any extra sub-tokens are ignored in the loss (-100).
+- **Base encoder:** fine-tune both shortlisted models (`UTibetNLP/tibetan_bert`, `KoichiYasuoka/bert-base-tibetan`) with the same settings and keep the better one on dev. If the two tie, prefer UTibetNLP for its clean provenance. *Update 2026-12-18:* on our dev data UTibetNLP's tokenizer gives 2.5% [UNK], mostly syllables with fused particles (`མིའི`), which are exactly the +P cases; KoichiYasuoka gives 0%. KoichiYasuoka is now the first choice. Before release, recheck its upstream weight licence. Both tokenizers split on the tsek, so each syllable starts a new token. The label goes on the first sub-token, and any extra sub-tokens are ignored in the loss (-100).
 - **Training:** `train/train.py` plus a Colab notebook `train/colab.ipynb` that runs it. Tuning uses the dev set only, and results are logged per run.
 - **Optional later:** dictionary-match features, but only once the botok-data licence is clear.
 **Done when** the model beats Botok on the dev set, by text type.
