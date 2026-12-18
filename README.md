@@ -21,10 +21,24 @@ Tsegment must stay free to use. It runs locally, with no paid API behind it.
 ## Repository layout
 
 ```
-data/test/     hand-checked test sentences (JSONL)
-eval/score.py  scores a segmenter against the test set
-src/tsegment/  the segmenter (work in progress)
+data/test/               hand-checked test sentences (JSONL)
+eval/score.py            scores a segmenter against the test set
+scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
+src/tsegment/            the segmenter (work in progress)
 ```
+
+## Training data
+
+Training data comes from [WeBuddhist/Bo-word-segmentation-data](https://github.com/WeBuddhist/Bo-word-segmentation-data), used with permission. Only its human-reviewed rows are used. The SegPOS part is left out: it records no annotator or reviewer, and it closely matches Botok's own output.
+
+```bash
+git clone https://github.com/WeBuddhist/Bo-word-segmentation-data
+python scripts/prepare_bows.py Bo-word-segmentation-data/output/dataset
+```
+
+This writes `data/train/bows_train.jsonl` and `data/dev/bows_dev.jsonl`, about 580,000 chunks in the test-set format: classical commentary, plus modern dictionary text full of technical vocabulary. Reviewer emails are not copied. The files are about 500 MB, so they are not stored in this repository.
+
+The dev set is for checking progress during training. The benchmark in `data/test/` stays separate and is never used for training.
 
 ## Test set format
 

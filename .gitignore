@@ -20,6 +20,10 @@ env/
 # Notebooks
 .ipynb_checkpoints/
 
+# Generated training data (rebuild with scripts/prepare_bows.py)
+data/train/
+data/dev/
+
 # Models and large artifacts
 models/
 checkpoints/
