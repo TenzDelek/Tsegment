@@ -28,6 +28,8 @@ docs/rules.md            segmentation rules and how sentences enter the benchmar
 eval/score.py            scores a segmenter against the test set
 scripts/draft_cuts.py    Botok's cut in the test-set format (for comparing tools)
 scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
+scripts/convert_bows.py  converts that data to the Tsegment rules
+scripts/check_overlap.py checks benchmark sentences against the training data
 src/tsegment/            the segmenter (work in progress)
 ```
 
@@ -38,9 +40,10 @@ Training data comes from [WeBuddhist/Bo-word-segmentation-data](https://github.c
 ```bash
 git clone https://github.com/WeBuddhist/Bo-word-segmentation-data
 python scripts/prepare_bows.py Bo-word-segmentation-data/output/dataset
+python scripts/convert_bows.py
 ```
 
-This writes `data/train/bows_train.jsonl` and `data/dev/bows_dev.jsonl`, about 580,000 chunks in the test-set format: classical commentary, plus modern dictionary text full of technical vocabulary. Reviewer emails are not copied. The files are about 500 MB, so they are not stored in this repository.
+The first command writes `data/train/bows_train.jsonl` and `data/dev/bows_dev.jsonl`. The second converts them to the Tsegment rules ([docs/rules.md](docs/rules.md)) as `tsegment_train.jsonl` and `tsegment_dev.jsonl`: it cuts off glued punctuation, splits fused particles, and restores tseks missing in the source. Together they hold about 580,000 chunks in the test-set format: classical commentary, plus modern dictionary text full of technical vocabulary. Reviewer emails are not copied. The files are about 500 MB, so they are not stored in this repository.
 
 The dev set is for checking progress during training. The benchmark in `data/test/` stays separate and is never used for training.
 
@@ -76,6 +79,7 @@ Removing every space and `+` from `cut` must give back `raw` exactly (whitespace
 pip install -e ".[eval]"
 python eval/score.py data/test/sample.jsonl --segmenter syllable
 python eval/score.py data/test/sample.jsonl --segmenter botok
+python eval/score.py reviewed.jsonl --segmenter file --pred-file other.jsonl   # agreement between two files
 ```
 
 The script prints precision, recall and F1 for word boundaries, overall and for each text type, both with and without attached-particle splits. Splits inside a run of punctuation (`། །` vs `།།`) are not scored.

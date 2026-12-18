@@ -23,6 +23,7 @@ env/
 # Generated training data (rebuild with scripts/prepare_bows.py)
 data/train/
 data/dev/
+data/review/
 
 # Models and large artifacts
 models/
