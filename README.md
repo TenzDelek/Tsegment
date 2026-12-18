@@ -63,6 +63,7 @@ One JSON object per line:
 | `raw` | The original sentence, unchanged |
 | `cut` | The same sentence, segmented |
 | `note` | Open questions about the cut |
+| `drafted_by`, `reviewed_by` | Who drafted the cut and who checked it (benchmark rows) |
 
 In `cut`:
 
@@ -71,7 +72,7 @@ In `cut`:
 
 Removing every space and `+` from `cut` must give back `raw` exactly (whitespace aside).
 
-`data/test/sample.jsonl` holds a few **draft** rows that show the format. They have not been reviewed yet and are not a benchmark.
+`data/test/sample.jsonl` holds a few rows that show the format. `data/test/drafts.jsonl` holds benchmark sentences waiting for review. Neither is a benchmark yet.
 
 ## Scoring
 

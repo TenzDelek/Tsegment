@@ -2,7 +2,7 @@
 
 These rules decide where one word ends and the next begins. Every cut in the benchmark (`data/test/`) and in the converted training data must follow them. When a new case comes up, the decision is written in the [Decisions](#decisions) log, with an example, before it is applied.
 
-**Version:** v1 draft. **Status:** waiting for review by a native speaker. Nothing in the benchmark is final until these rules are approved.
+**Version:** v1. **Status:** approved by the project owner (native speaker) on 2026-12-18. Refinements go in the [Decisions](#decisions) log.
 
 ## Principles
 
@@ -77,8 +77,6 @@ Shad, ornaments and other marks are separate from words (see Format).
 
 ## The 14 open questions, answered by these rules
 
-Mark each one ✅ (agree) or write your correction.
-
 | # | Case | Cut | Rule |
 |---|---|---|---|
 | 1 | `བྱེད་ཀྱི་ཡོད` | `བྱེད་ ཀྱི་ ཡོད` | R5 |
@@ -111,4 +109,11 @@ Benchmark sentences are never used for training. `scripts/draft_cuts.py` (Botok 
 
 Add each decision here: number, date, rule, examples.
 
-<!-- D1 (2026-12-xx) — … -->
+### D1. A fused ར that replaces a final འ is split too (2026-12-18)
+`མཐར` is `མཐའ` + `ར`, so it is cut `མཐ+ར་`, the same as `ཐོག་མ+ར་`. Example: `བསླབ་པ་ མཐ+ར་ སོན་པ་`.
+
+### D2. A space in the source is always a boundary (2026-12-18)
+The scorer treats every space in `raw` as a boundary. `ཐེངས་༦༦ པ་` is therefore cut `ཐེངས་ ༦༦ པ་`, even though R7 would make the number one word.
+
+### D3. Light verbs are separate words (2026-12-18)
+A noun followed by a light verb is cut like any verb phrase (R5): `ངོ་རྒོལ་ བྱེད་`, `གསུང་ གནང་`.

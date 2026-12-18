@@ -15,7 +15,10 @@ What exists and gets reused:
 - **Word rules:** Tsegment gets its own general, principled rules. They don't copy WeBuddhist, Moore or Botok. The training data is then converted to match.
 - **Annotation:** Claude drafts many sentences, and the user (a native speaker) reviews every one. The teacher is optional, for hard cases and an agreement check.
 - **Compute:** free Colab or Kaggle GPU.
-- **Colloquial source:** not decided yet. This is an open decision point in Phase 4.
+- **Benchmark sources (decided 2026-12-18):**
+  - Modern: VOA Tibetan news. VOA's own content is public domain; wire stories and anything from before 2013 are excluded.
+  - Colloquial: sentences we write ourselves.
+  - Classical: public-domain works from MonlamAI e-texts. Each one is checked against the training data first, because the Marpa biography turned out to be in it already.
 
 ## Architecture
 
@@ -71,7 +74,7 @@ The current open-question list gets answered by these rules. Edge cases go into 
 
 ### Phase 4: Benchmark v1 (`data/test/benchmark_v1.jsonl`)
 - **Size:** about 300 sentences per type (classical, modern, colloquial), about 900 in total.
-- **Sources:** shareable text only, with the source recorded per row. Candidates are OpenPecha or BDRC open texts for classical, and open-licence news or government text for modern. Colloquial is **decided at the start of this phase**: the options are speech transcripts, sentences we write ourselves, or public posts.
+- **Sources:** shareable text only, with the source recorded per row. Candidates are OpenPecha or BDRC open texts for classical, and open-licence news or government text for modern. Colloquial sentences are written by us (decided 2026-12-18).
 - **No overlap with training:** check that no benchmark sentence (or near-duplicate) appears in the training data. The check script is `scripts/check_overlap.py`.
 - **Drafting:** Claude drafts the cuts by following rules.md, not Botok. If Botok drafted them, the reviewer would tend to accept borderline Botok cuts, and the benchmark would lean toward Botok. Each row records `drafted_by` and `reviewed_by`.
 - **Flow:** batches of 50 go into `data/test/drafts.jsonl`. The user reviews them, and accepted rows move to the benchmark. New rules go into rules.md as they come up.
