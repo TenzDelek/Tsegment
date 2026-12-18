@@ -22,7 +22,9 @@ Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
 ```
 data/test/               hand-checked test sentences (JSONL)
+docs/rules.md            segmentation rules and how sentences enter the benchmark
 eval/score.py            scores a segmenter against the test set
+scripts/draft_cuts.py    Botok first drafts of new benchmark sentences, for review
 scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
 src/tsegment/            the segmenter (work in progress)
 ```
@@ -74,7 +76,11 @@ python eval/score.py data/test/sample.jsonl --segmenter syllable
 python eval/score.py data/test/sample.jsonl --segmenter botok
 ```
 
-The script prints precision, recall and F1 for word boundaries, overall and for each text type, both with and without attached-particle splits.
+The script prints precision, recall and F1 for word boundaries, overall and for each text type, both with and without attached-particle splits. Splits inside a run of punctuation (`། །` vs `།།`) are not scored.
+
+## Adding benchmark sentences
+
+See [docs/rules.md](docs/rules.md). In short: Botok drafts the cut with `scripts/draft_cuts.py`, a person corrects it against the rules, and only reviewed rows enter the benchmark.
 
 ## License
 
