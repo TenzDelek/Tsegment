@@ -117,3 +117,15 @@ The scorer treats every space in `raw` as a boundary. `ཐེངས་༦༦ པ
 
 ### D3. Light verbs are separate words (2026-12-18)
 A noun followed by a light verb is cut like any verb phrase (R5): `ངོ་རྒོལ་ བྱེད་`, `གསུང་ གནང་`.
+
+### D4. Noun phrases that are just the sum of their parts are cut (2026-12-18)
+A phrase whose meaning is the sum of its words is cut, even when it is a common term:
+`ཆབ་སྲིད་ བཙོན་པ་`, `འགྲོ་བ་མི+འི་ ཐོབ་ཐང་`, `རྒྱ་ནག་ གཞུང་`. A fixed set phrase or abbreviation that names one thing is one word: `འཛིན་སྐྱོང་སྤེལ་གསུམ་`, `རྒྱ་གཞུང་`, `གཞུང་ཚབ་ཁང་`.
+
+### D5. Names: titles, clans and particles stay outside the name (2026-12-18)
+A personal or place name is one word, but a title before it, or a particle inside an institution's name, is cut off:
+`དྲང་སྲོང་ སྲིན་བུ་རི+འི་`, `བོད་ ཀྱི་ སྨན་རྩིས་ཁང་`, `སྤེན་པ་ཚེ་རིང་ མཆོག་`. A book title is one word: `ཤེལ་དཀར་ཕྲེང་བ་`.
+Where it is unclear whether a phrase is a name (`མཁར་ གཡུ་བུ`, `བྱེ་ཆུང་ ལྷ་སྟོན་`), cut it.
+
+### D6. The future nominalizer རྒྱུ is its own word (2026-12-18)
+`བྱ་ རྒྱུ+འི་`, `ཞུ་ རྒྱུ་ ཡིན`. A particle inside a fixed verb is still cut: `རབ་ ཏུ་ བྱུང་`.
