@@ -1,0 +1,208 @@
+"""Score a Tibetan word segmenter against a hand-checked test set.
+
+Usage:
+    python eval/score.py data/test/sample.jsonl --segmenter syllable
+    python eval/score.py data/test/sample.jsonl --segmenter botok
+    python eval/score.py data/test/sample.jsonl --segmenter botok --botok-base-path ~/botok-data/dialect_packs
+
+Each line of the test file is a JSON object with at least `id`, `type`, `raw`
+and `cut`. In `cut`, a space marks a word boundary and `+` marks an attached
+particle inside a syllable (for example བདེ་བ+འི་).
+
+Scoring works on boundary positions in the sentence with all whitespace
+removed, so it does not depend on how a tool spaces its output. Two views are
+reported:
+
+- with particles: every boundary counts, including splits inside a syllable
+- words only:     splits inside a syllable (attached particles) are ignored
+                  in both the gold cut and the prediction
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+from typing import Callable, Iterable
+
+# Tibetan letters, vowel signs and subjoined letters. Tsek (U+0F0B) and shad
+# (U+0F0D) are outside this range on purpose.
+LETTER = re.compile(r"[\u0F40-\u0FBC]")
+WHITESPACE = re.compile(r"\s+")
+
+
+def compact(text: str) -> str:
+    return WHITESPACE.sub("", text)
+
+
+def gold_boundaries(cut: str) -> tuple[str, set[int]]:
+    """Return the compact text of a `cut` string and its boundary positions."""
+    chars: list[str] = []
+    bounds: set[int] = set()
+    pending = False
+    for ch in cut:
+        if ch.isspace() or ch == "+":
+            pending = True
+            continue
+        if pending and chars:
+            bounds.add(len(chars))
+        pending = False
+        chars.append(ch)
+    return "".join(chars), bounds
+
+
+def pred_boundaries(tokens: Iterable[str]) -> tuple[str, set[int]]:
+    """Return the compact text of predicted tokens and their boundary positions."""
+    text = ""
+    bounds: set[int] = set()
+    for tok in tokens:
+        piece = compact(tok)
+        if not piece:
+            continue
+        if text:
+            bounds.add(len(text))
+        text += piece
+    return text, bounds
+
+
+def is_intra_syllable(text: str, pos: int) -> bool:
+    """True if the boundary at `pos` splits a syllable (an attached particle)."""
+    return bool(LETTER.match(text[pos - 1]) and LETTER.match(text[pos]))
+
+
+# --- segmenters -------------------------------------------------------------
+
+def syllable_segmenter() -> Callable[[str], list[str]]:
+    """Baseline: cut after every tsek and around punctuation."""
+    pattern = re.compile(r"[\u0F40-\u0FBC]+\u0F0B?|[^\u0F40-\u0FBC\s]+")
+
+    def segment(raw: str) -> list[str]:
+        return pattern.findall(compact(raw))
+
+    return segment
+
+
+def botok_segmenter(base_path: str | None) -> Callable[[str], list[str]]:
+    try:
+        from botok import Config, WordTokenizer
+    except ImportError:
+        sys.exit("Botok is not installed. Run: pip install botok")
+
+    if base_path:
+        config = Config(dialect_name="general", base_path=Path(base_path).expanduser())
+        wt = WordTokenizer(config=config)
+    else:
+        wt = WordTokenizer()
+
+    def segment(raw: str) -> list[str]:
+        return [t.text for t in wt.tokenize(raw, split_affixes=True)]
+
+    return segment
+
+
+# --- scoring ----------------------------------------------------------------
+
+class Counts:
+    def __init__(self) -> None:
+        self.tp = self.fp = self.fn = 0
+
+    def add(self, gold: set[int], pred: set[int]) -> None:
+        self.tp += len(gold & pred)
+        self.fp += len(pred - gold)
+        self.fn += len(gold - pred)
+
+    def prf(self) -> tuple[float, float, float]:
+        p = self.tp / (self.tp + self.fp) if self.tp + self.fp else 0.0
+        r = self.tp / (self.tp + self.fn) if self.tp + self.fn else 0.0
+        f = 2 * p * r / (p + r) if p + r else 0.0
+        return p, r, f
+
+
+def load(path: Path) -> list[dict]:
+    rows = []
+    with path.open(encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            line = line.strip()
+            if line:
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError as e:
+                    sys.exit(f"{path}:{n}: invalid JSON ({e})")
+    return rows
+
+
+def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) -> int:
+    full: dict[str, Counts] = defaultdict(Counts)
+    words: dict[str, Counts] = defaultdict(Counts)
+    sentences: dict[str, int] = defaultdict(int)
+    skipped = 0
+
+    for row in rows:
+        rid, kind = row.get("id"), row.get("type", "unknown")
+        raw = compact(row["raw"])
+        gold_text, gold = gold_boundaries(row["cut"])
+        if gold_text != raw:
+            print(f"[skip] id={rid}: `cut` does not rebuild `raw`", file=sys.stderr)
+            skipped += 1
+            continue
+
+        pred_text, pred = pred_boundaries(segment(row["raw"]))
+        if pred_text != raw:
+            print(f"[skip] id={rid}: segmenter output does not rebuild `raw`", file=sys.stderr)
+            skipped += 1
+            continue
+
+        gold_w = {b for b in gold if not is_intra_syllable(raw, b)}
+        pred_w = {b for b in pred if not is_intra_syllable(raw, b)}
+
+        for key in (kind, "ALL"):
+            full[key].add(gold, pred)
+            words[key].add(gold_w, pred_w)
+            sentences[key] += 1
+
+        if verbose:
+            show = lambda text, b: " | ".join(  # noqa: E731
+                text[i:j] for i, j in zip([0, *sorted(b)], [*sorted(b), len(text)])
+            )
+            print(f"id={rid} ({kind})")
+            print(f"  gold: {show(raw, gold)}")
+            print(f"  pred: {show(raw, pred)}")
+
+    kinds = sorted(k for k in sentences if k != "ALL") + ["ALL"]
+    header = f"{'type':<12}{'sent':>6}   {'P':>6}{'R':>6}{'F1':>6}   {'P':>6}{'R':>6}{'F1':>6}"
+    print()
+    print(f"{'':<18}   {'with particles':^18}   {'words only':^18}")
+    print(header)
+    print("-" * len(header))
+    for k in kinds:
+        if not sentences[k]:
+            continue
+        p1, r1, f1 = full[k].prf()
+        p2, r2, f2 = words[k].prf()
+        print(f"{k:<12}{sentences[k]:>6}   {p1:>6.3f}{r1:>6.3f}{f1:>6.3f}   {p2:>6.3f}{r2:>6.3f}{f2:>6.3f}")
+    if skipped:
+        print(f"\n{skipped} sentence(s) skipped; see messages above.")
+    return 0 if sentences["ALL"] else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("test_file", type=Path)
+    ap.add_argument("--segmenter", choices=["syllable", "botok"], default="syllable")
+    ap.add_argument("--botok-base-path", help="local folder with Botok dialect packs (for offline use)")
+    ap.add_argument("-v", "--verbose", action="store_true", help="print gold and predicted cuts")
+    args = ap.parse_args()
+
+    if args.segmenter == "botok":
+        segment = botok_segmenter(args.botok_base_path)
+    else:
+        segment = syllable_segmenter()
+
+    return score(load(args.test_file), segment, args.verbose)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

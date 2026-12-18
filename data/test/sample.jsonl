@@ -1,0 +1,7 @@
+{"id": 1, "type": "classical", "source": "draft example", "raw": "དཀོན་མཆོག་གསུམ་ལ་སྐྱབས་སུ་མཆིའོ།", "cut": "དཀོན་མཆོག་གསུམ་ ལ་ སྐྱབས་ སུ་ མཆི+འོ །", "note": "DRAFT, not yet reviewed"}
+{"id": 2, "type": "classical", "source": "draft example", "raw": "སེམས་ཅན་ཐམས་ཅད་བདེ་བ་དང་བདེ་བའི་རྒྱུ་དང་ལྡན་པར་གྱུར་ཅིག", "cut": "སེམས་ཅན་ ཐམས་ཅད་ བདེ་བ་ དང་ བདེ་བ+འི་ རྒྱུ་ དང་ ལྡན་པ+ར་ གྱུར་ ཅིག", "note": "DRAFT, not yet reviewed. Is གྱུར་ཅིག one word or two?"}
+{"id": 3, "type": "modern", "source": "draft example", "raw": "སློབ་གྲྭའི་སློབ་ཕྲུག་ཚོས་གློག་ཀླད་བེད་སྤྱོད་བྱེད་ཀྱི་ཡོད།", "cut": "སློབ་གྲྭ+འི་ སློབ་ཕྲུག་ ཚོ+ས་ གློག་ཀླད་ བེད་སྤྱོད་ བྱེད་ ཀྱི་ ཡོད །", "note": "DRAFT, not yet reviewed. Is བྱེད་ཀྱི་ཡོད three words or one?"}
+{"id": 4, "type": "modern", "source": "draft example", "raw": "མི་བཟོས་རིག་ནུས་ཀྱི་ལག་རྩལ་མགྱོགས་པོ་ཡར་རྒྱས་འགྲོ་བཞིན་ཡོད།", "cut": "མི་བཟོས་རིག་ནུས་ ཀྱི་ ལག་རྩལ་ མགྱོགས་པོ་ ཡར་རྒྱས་ འགྲོ་ བཞིན་ ཡོད །", "note": "DRAFT, not yet reviewed. Is མི་བཟོས་རིག་ནུས་ one word, or མི་བཟོས་ and རིག་ནུས་?"}
+{"id": 5, "type": "colloquial", "source": "draft example", "raw": "ཁོ་ན་གི་འདུག", "cut": "ཁོ་ ན་ གི་ འདུག", "note": "DRAFT, not yet reviewed"}
+{"id": 6, "type": "colloquial", "source": "draft example", "raw": "ཁྱེད་རང་ག་པར་ཕེབས་ཀྱི་ཡིན།", "cut": "ཁྱེད་རང་ ག་པར་ ཕེབས་ ཀྱི་ ཡིན །", "note": "DRAFT, not yet reviewed"}
+{"id": 7, "type": "colloquial", "source": "draft example", "raw": "དེ་རིང་གནམ་གཤིས་ཡག་པོ་འདུག་གས།", "cut": "དེ་རིང་ གནམ་གཤིས་ ཡག་པོ་ འདུག་ གས །", "note": "DRAFT, not yet reviewed"}
