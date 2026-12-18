@@ -16,6 +16,10 @@ reported:
 - with particles: every boundary counts, including splits inside a syllable
 - words only:     splits inside a syllable (attached particles) are ignored
                   in both the gold cut and the prediction
+
+In both views, boundaries inside a run of punctuation are ignored, so
+`། །` and `།།` score the same. A boundary between a word and punctuation
+still counts. The tsek is not treated as punctuation.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from typing import Callable, Iterable
@@ -32,6 +37,7 @@ from typing import Callable, Iterable
 # (U+0F0D) are outside this range on purpose.
 LETTER = re.compile(r"[\u0F40-\u0FBC]")
 WHITESPACE = re.compile(r"\s+")
+TSEKS = {"\u0F0B", "\u0F0C"}
 
 
 def compact(text: str) -> str:
@@ -71,6 +77,16 @@ def pred_boundaries(tokens: Iterable[str]) -> tuple[str, set[int]]:
 def is_intra_syllable(text: str, pos: int) -> bool:
     """True if the boundary at `pos` splits a syllable (an attached particle)."""
     return bool(LETTER.match(text[pos - 1]) and LETTER.match(text[pos]))
+
+
+def is_punct(ch: str) -> bool:
+    """Shad, ornaments, brackets and other punctuation or symbols; not the tsek."""
+    return ch not in TSEKS and unicodedata.category(ch)[0] in "PS"
+
+
+def inside_punct(text: str, pos: int) -> bool:
+    """True if the boundary at `pos` falls between two punctuation marks."""
+    return is_punct(text[pos - 1]) and is_punct(text[pos])
 
 
 # --- segmenters -------------------------------------------------------------
@@ -155,6 +171,8 @@ def score(rows: list[dict], segment: Callable[[str], list[str]], verbose: bool) 
             skipped += 1
             continue
 
+        gold = {b for b in gold if not inside_punct(raw, b)}
+        pred = {b for b in pred if not inside_punct(raw, b)}
         gold_w = {b for b in gold if not is_intra_syllable(raw, b)}
         pred_w = {b for b in pred if not is_intra_syllable(raw, b)}
 
