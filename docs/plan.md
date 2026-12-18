@@ -16,7 +16,7 @@ What exists and gets reused:
 - **Annotation:** Claude drafts many sentences, and the user (a native speaker) reviews every one. The teacher is optional, for hard cases and an agreement check.
 - **Compute:** free Colab or Kaggle GPU.
 - **Benchmark sources (decided 2026-12-18):**
-  - Modern: VOA Tibetan news. VOA's own content is public domain; wire stories and anything from before 2013 are excluded.
+  - Modern: VOA Tibetan news. VOA's own content is public domain; wire stories and anything from before 2013 are excluded. Added 2026-12-19: Tibet Times (tibettimes.net), news written in Tibetan by Tibetans rather than translated. Its articles are copyrighted. The user has a contact there and is arranging permission. Each row records its article URL, and **written permission must be on file before benchmark v1 is published**; otherwise those rows are removed.
   - Colloquial: sentences we write ourselves.
   - Classical: public-domain works from MonlamAI e-texts. Each one is checked against the training data first, because the Marpa biography turned out to be in it already. In use so far: ལྡེའུ་ཆོས་འབྱུང་ (BO0714) and བུ་སྟོན་ཆོས་འབྱུང་ (BO0747).
 
@@ -106,7 +106,9 @@ The current open-question list gets answered by these rules. Edge cases go into 
 | modern | 3,685 | 0.783 / 0.810 | 0.936 / 0.938 | **0.970 / 0.970** |
 | all | 29,680 | 0.801 / 0.842 | 0.959 / 0.965 | **0.980 / 0.980** |
 
-Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set has no colloquial text, and its gold cuts come from WeBuddhist (converted to our rules), so this is not the final claim: that comes from benchmark v1. The UTibetNLP comparison run is still to come.
+Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set has no colloquial text, and its gold cuts come from WeBuddhist (converted to our rules), so this is not the final claim: that comes from benchmark v1.
+
+**Base model comparison (2026-12-19):** `UTibetNLP/tibetan_bert` with identical settings scored 0.975 / 0.976 on classical, 0.960 / 0.961 on modern and 0.974 / 0.974 overall. That is below KoichiYasuoka on every type (overall 0.980), and the gap is largest on modern, which fits its higher [UNK] rate on fused-particle syllables. **Decision: KoichiYasuoka is the base model.** Its upstream weight licence still has to be cleared before release.
 
 ### Phase 7: Final score and release
 - Score benchmark v1 **once** and publish the table in the README.
