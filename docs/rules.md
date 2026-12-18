@@ -129,3 +129,11 @@ Where it is unclear whether a phrase is a name (`མཁར་ གཡུ་བུ
 
 ### D6. The future nominalizer རྒྱུ is its own word (2026-12-18)
 `བྱ་ རྒྱུ+འི་`, `ཞུ་ རྒྱུ་ ཡིན`. A particle inside a fixed verb is still cut: `རབ་ ཏུ་ བྱུང་`.
+
+### D7. Small cases settled in batch 2 (2026-12-18)
+- `ལ་སོགས་པ` is two words: `ལ་ སོགས་པ་`.
+- Fixed connectives are one word: `དེ་ནས་`, `དེ་ལྟར་`, `དེ་བཞིན་`.
+- Negation that is part of the word stays inside it (R6): `མི་དགེ་བ་`.
+- A title is one word (D5), but a fused particle inside it is still cut: `འབྲས་དཀར་ བསམ་པ+འི་ དོན་གྲུབ་`.
+- Verb plus manner suffix is one word: `བྱེད་སྟངས་`. `འགོ་ཚུགས་` (begin) is one verb.
+
