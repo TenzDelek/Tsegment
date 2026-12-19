@@ -6,7 +6,8 @@
     seg.segment("བདེ་བའི་ཆོས།")  # ['བདེ་བ', 'འི་', 'ཆོས་', '།']
 
 Needs torch and transformers. A space in the input is always kept as a word
-boundary (rule D2).
+boundary (rule D2). A run of digits or of non-Tibetan letters is always one
+word (rule R7): `WHO`, `COVID-19`, `༢༠༢༦`, `1.5`.
 """
 from __future__ import annotations
 
@@ -14,7 +15,48 @@ import re
 from typing import Optional
 
 from .encoding import UnitEncoder
-from .labels import TAGS, decode, unit_starts
+from .labels import DIGIT, LETTER, TAGS, decode, unit_starts
+
+_INNER_ANY = set("-'’")  # join letters or digits: COVID-19, don't
+_INNER_NUM = set(".,:/")  # join digits only: 1.5, 10,000, 12:30
+
+
+def _kind(unit: str) -> Optional[str]:
+    """'num' for a digit, 'word' for a non-Tibetan letter, None for the rest."""
+    ch = unit[0]
+    if LETTER.match(ch):
+        return None  # a Tibetan syllable
+    if DIGIT.match(ch) or ch.isdigit():
+        return "num"
+    return "word" if ch.isalpha() else None
+
+
+def _runs(units: list[str]) -> tuple[set[int], set[int]]:
+    """Where runs of digits or non-Tibetan letters start, and the units inside them.
+
+    The model sees each of these characters as its own unit and has little
+    training data for them, so the tags inside a run are set here instead.
+    """
+    kinds = [_kind(u) for u in units]
+    first, inside = set(), set()
+    k = 0
+    while k < len(units):
+        if not kinds[k]:
+            k += 1
+            continue
+        first.add(k)
+        k += 1
+        while k < len(units) and len(units[k - 1]) == 1:  # a tsek ends the run: ༡༩༥༩་
+            if kinds[k]:
+                inside.add(k)
+                k += 1
+            elif (k + 1 < len(units) and kinds[k + 1] and units[k] in _INNER_ANY | _INNER_NUM
+                    and (units[k] in _INNER_ANY or kinds[k - 1] == kinds[k + 1] == "num")):
+                inside.update((k, k + 1))
+                k += 2
+            else:
+                break
+    return first, inside
 
 
 def _compact(text: str) -> tuple[str, set[int]]:
@@ -89,6 +131,8 @@ class Segmenter:
 
         out = []
         for units, forced, tags in prepared:
+            first, inside = _runs(units)
+            tags = ["B" if k in first else "I" if k in inside else t for k, t in enumerate(tags)]
             tags = ["B" + t[1:] if (k == 0 or k in forced) else t for k, t in enumerate(tags)]
             out.append(decode(units, tags))
         return out

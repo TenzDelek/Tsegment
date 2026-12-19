@@ -117,16 +117,20 @@ Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set
 - Publish the model card and the dataset card (benchmark, rules, converted training data if WeBuddhist allows).
 - Share with the org and OpenPecha as evidence, framed constructively.
 
-### To do: fix compound joins in the training data (found 2026-12-19, starts 2026-12-20)
+### To do: make the training data cut every word one way (found 2026-12-19)
 
-**The problem.** A local test of ky-e1 on new sentences found two issues. First, it splits compounds that our rules keep whole: ཁྱེད་ རང, ད་ རིང, བོད་ མི, རྒྱལ་ ཚོགས, སྒྲིག་ འཛུགས, གློག་ ཀླད, ལྔ་ བརྒྱ. Second, it cuts Latin text into single letters (`W H O`). The cause of the first is the training data: it cuts these words both ways, and mostly as split (ཁྱེད་རང is whole 219 times and split 1007 times; བོད་མི 237 and 2327). The Phase 3 converter fixed particles but never joined compounds. The dev set is cut the same way, so the 0.98 dev score couldn't show this. The benchmark is **not** scored until this is fixed.
+**The problem.** A local test of ky-e1 on new sentences found two issues. First, it splits words that our rules keep whole: ཁྱེད་ རང, ད་ རིང, བོད་ མི, རྒྱལ་ ཚོགས, སྒྲིག་ འཛུགས, གློག་ ཀླད, ལྔ་ བརྒྱ. Second, it cuts Latin text into single letters (`W H O`). The benchmark is **not** scored until both are fixed and the model is retrained.
 
-1. [ ] Build a compound list **without using the benchmark**. Mine the syllable n-grams that the training data cuts both ways, and add common modern and colloquial words. The user reviews the list against `docs/rules.md`.
-2. [ ] Rewrite the training and dev data with the list, so every listed word is joined everywhere. This adds a join step to `scripts/convert_bows.py`.
-3. [ ] Build a dev set under our rules, about 150 sentences, kept separate from the benchmark. Use leftover Tibet Times and VOT sentences plus new colloquial ones, check overlap with the benchmark and training data, and have the user review it. Tuning uses this dev set only.
-4. [ ] Fix the Latin and number handling in `src/tsegment/segmenter.py`, so a run of Latin letters or digits stays one word.
-5. [ ] Retrain ky-e1 on Colab, then check the result on the new dev set and the local test sentences.
+**The cause.** The training chunks come from many reviewers and they don't agree. ཁྱེད་རང is whole 219 times and split 1007 times; བོད་མི 237 and 2327; དེ་དག is whole 8,907 times and split 16,875 times. In all, 18,123 words are cut both ways. The model learns to guess the reviewer from the context, and on a short news or colloquial sentence it falls back to cutting everything: on 3,000 news sentences it split གནས་སྟངས 68 times out of 72, although the training data keeps it whole more often than not. The dev set has the same mix, so the 0.98 dev score couldn't show this. The Phase 3 converter fixed particles but never made the words consistent.
+
+1. [x] **Word lists, built without the benchmark** (`scripts/style_words.txt`): about 400 manual joins, 30 manual splits, and 11,194 automatic joins taken from the training data's own majority (`data/train/join_auto.tsv`). The user reviews the lists; open questions are below.
+2. [x] **Rewrite the data** (`scripts/unify_style.py`): 221,326 of 550,060 training chunks and 11,890 of 29,680 dev chunks changed. The text of every row is unchanged, and the label round trip passes. Occurrences cut the minority way fell from 397,849 to 139,704. The output is `tsegment_train_v2.jsonl` and `tsegment_dev_v2.jsonl`, and `train/train.py` now reads these.
+3. [ ] Build a dev set under our rules, about 150 sentences, kept separate from the benchmark. Use new VOT and Tibet Times sentences plus new colloquial ones, check overlap with the benchmark and training data, and have the user review it. Tuning uses this dev set only.
+4. [x] Latin and number handling in `src/tsegment/segmenter.py`: a run of digits or non-Tibetan letters is always one word (`WHO`, `COVID-19`, `༢༠༢༦`, `10,000`).
+5. [ ] Retrain on Colab as `ky-e2` with `tsegment_data_v2.tar.gz`, then check the result on the new dev set and the local test sentences. If news or colloquial text still lags, add in-domain training sentences.
 6. [ ] Then continue with Phase 7: score benchmark v1 once.
+
+**Open questions for the word lists.** These are still cut both ways, and `docs/rules.md` doesn't settle them: དེ་ཉིད / འདི་ཉིད, དེས་ན, དེ་ལྟ་བུ, ཇི་སྐད / འདི་སྐད / དེ་སྐད, ཕྱག་འཚལ, གང་རུང, pairs such as ལུས་ངག and ཡོད་མེད, and words ending in མེད (བདག་མེད, དོན་མེད, དྲི་མེད).
 
 ## Order and dependencies
 

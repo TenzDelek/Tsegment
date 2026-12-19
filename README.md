@@ -45,9 +45,12 @@ Training data comes from [WeBuddhist/Bo-word-segmentation-data](https://github.c
 git clone https://github.com/WeBuddhist/Bo-word-segmentation-data
 python scripts/prepare_bows.py Bo-word-segmentation-data/output/dataset
 python scripts/convert_bows.py
+python scripts/unify_style.py
 ```
 
 The first command writes `data/train/bows_train.jsonl` and `data/dev/bows_dev.jsonl`. The second converts them to the Tsegment rules ([docs/rules.md](docs/rules.md)) as `tsegment_train.jsonl` and `tsegment_dev.jsonl`: it cuts off glued punctuation, splits fused particles, and restores tseks missing in the source. Together they hold about 580,000 chunks in the test-set format: classical commentary, plus modern dictionary text full of technical vocabulary. Reviewer emails are not copied. The files are about 500 MB, so they are not stored in this repository.
+
+The third command writes `tsegment_train_v2.jsonl` and `tsegment_dev_v2.jsonl`, which is what `train/train.py` reads. The source chunks come from many reviewers, and they cut the same word in different ways: one text writes `ཁྱེད་རང་`, the next `ཁྱེད་ རང་`. A model trained on that mix learns to guess the reviewer, and on short modern sentences it cuts everything apart. `unify_style.py` picks one cut per word, following the rules, and applies it everywhere. Its word lists are in [scripts/style_words.txt](scripts/style_words.txt). It changes about 220,000 of the 550,000 training chunks and never reads `data/test/`.
 
 The dev set is for checking progress during training. The benchmark in `data/test/` stays separate and is never used for training.
 

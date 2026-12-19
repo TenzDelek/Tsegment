@@ -2,8 +2,8 @@
 
     python train/train.py --model KoichiYasuoka/bert-base-tibetan --out runs/ky
 
-Reads data/train/tsegment_train.jsonl and data/dev/tsegment_dev.jsonl (built by
-scripts/prepare_bows.py and scripts/convert_bows.py). Tunes on dev only: the
+Reads data/train/tsegment_train_v2.jsonl and data/dev/tsegment_dev_v2.jsonl (built
+by scripts/prepare_bows.py, scripts/convert_bows.py and scripts/unify_style.py). Tunes on dev only: the
 benchmark (data/test/) is never read here.
 
 Every --eval-every steps it scores a fixed dev sample with eval/score.py's
@@ -104,8 +104,8 @@ def evaluate(model, tokenizer, rows: list[dict], device: str) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", default="KoichiYasuoka/bert-base-tibetan")
-    ap.add_argument("--train", type=Path, default=ROOT / "data/train/tsegment_train.jsonl")
-    ap.add_argument("--dev", type=Path, default=ROOT / "data/dev/tsegment_dev.jsonl")
+    ap.add_argument("--train", type=Path, default=ROOT / "data/train/tsegment_train_v2.jsonl")
+    ap.add_argument("--dev", type=Path, default=ROOT / "data/dev/tsegment_dev_v2.jsonl")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--epochs", type=float, default=1.0)
     ap.add_argument("--batch-size", type=int, default=32)
