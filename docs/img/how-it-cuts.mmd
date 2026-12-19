@@ -1,0 +1,8 @@
+flowchart TD
+    A["Input text<br/>སློབ་གྲྭར་འགྲོ།"] --> B["Split into syllables<br/>སློབ་ | གྲྭར་ | འགྲོ | །"]
+    B --> C["Encode as BERT tokens<br/>long texts are cut into windows"]
+    C --> D["Fine-tuned Tibetan BERT<br/>one tag per syllable: B | I+P | B | B"]
+    D --> E["Fixed rules<br/>spaces in the input, numbers, non-Tibetan words"]
+    E --> F["Join syllables into words<br/>སློབ་གྲྭ+ར་ འགྲོ །"]
+    F --> G["cut(): one string"]
+    F --> H["segment(): list of words"]

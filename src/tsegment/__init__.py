@@ -19,7 +19,7 @@ from typing import Optional
 
 from .segmenter import Segmenter
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["DEFAULT_MODEL", "Segmenter", "cut", "load", "segment"]
 
 DEFAULT_MODEL = "tenzdelek/tsegment"

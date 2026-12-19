@@ -1,0 +1,10 @@
+flowchart TD
+    W["WeBuddhist data<br/>human-reviewed rows"] --> P["Convert to the Tsegment rules,<br/>one cut per word"]
+    N["News sentences<br/>cut by a model, then corrected"] --> T
+    Q["Colloquial sentences<br/>built from hand-cut pieces"] --> T
+    P --> T["train/train.py"]
+    K["Base model<br/>KoichiYasuoka/bert-base-tibetan"] --> T
+    T --> M["Tsegment model<br/>on the Hugging Face Hub"]
+    M --> S["eval/score.py"]
+    X["Benchmark v1<br/>900 sentences, never trained on"] --> S
+    S --> R["Boundary F1"]

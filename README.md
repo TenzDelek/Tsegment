@@ -32,11 +32,11 @@ tsegment "ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་�
 tsegment < file.txt > cut.txt        # one text per line
 ```
 
-In the output a space is a word boundary and `+` marks a fused particle (འི ས ར འམ འང འོ). What counts as a word is set out in [docs/rules.md](docs/rules.md).
+In the output a space is a word boundary and `+` marks a fused particle (འི ས ར འམ འང འོ). What counts as a word is set out in [docs/rules.md](https://github.com/TenzDelek/Tsegment/blob/main/docs/rules.md).
 
 ## Results
 
-Boundary F1 on benchmark v1 (900 hand-cut sentences, 300 per type). Details and caveats are in [docs/results.md](docs/results.md).
+Boundary F1 on benchmark v1 (900 hand-cut sentences, 300 per type). Details and caveats are in [docs/results.md](https://github.com/TenzDelek/Tsegment/blob/main/docs/results.md).
 
 | Segmenter                      | Classical | Colloquial | Modern    | All       |
 | ------------------------------ | --------- | ---------- | --------- | --------- |
@@ -54,7 +54,7 @@ Most Tibetan word segmentation today works from a dictionary and rules. That app
 Chinese, Japanese and Thai faced the same problem, and each moved from dictionary matching to learned models. Tsegment takes that route for Tibetan:
 
 1. **A public test set.** Hand-cut sentences across classical, modern and colloquial Tibetan, so any segmenter can be measured the same way.
-2. **Baselines.** Existing tools are scored on that test set ([docs/baselines.md](docs/baselines.md)).
+2. **Baselines.** Existing tools are scored on that test set ([docs/baselines.md](https://github.com/TenzDelek/Tsegment/blob/main/docs/baselines.md)).
 3. **A learned model.** A Tibetan BERT is fine-tuned to label each syllable as the start or the inside of a word, with or without a fused particle.
 
 Tsegment must stay free to use. It runs locally, with no paid API behind it.
@@ -63,33 +63,13 @@ Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
 How a sentence is cut:
 
-```mermaid
-flowchart TD
-    A["Input text<br/>སློབ་གྲྭར་འགྲོ།"] --> B["Split into syllables<br/>སློབ་ | གྲྭར་ | འགྲོ | །"]
-    B --> C["Encode as BERT tokens<br/>long texts are cut into windows"]
-    C --> D["Fine-tuned Tibetan BERT<br/>one tag per syllable: B | I+P | B | B"]
-    D --> E["Fixed rules<br/>spaces in the input, numbers, non-Tibetan words"]
-    E --> F["Join syllables into words<br/>སློབ་གྲྭ+ར་ འགྲོ །"]
-    F --> G["cut(): one string"]
-    F --> H["segment(): list of words"]
-```
+<img src="https://raw.githubusercontent.com/TenzDelek/Tsegment/main/docs/img/how-it-cuts.png" alt="How a sentence is cut: split into syllables, tag each syllable with the fine-tuned BERT, apply the fixed rules, join syllables into words" width="420">
 
 `B` starts a word, `I` continues it, and `+P` means the syllable ends in a fused particle.
 
 How the model is built and tested:
 
-```mermaid
-flowchart TD
-    W["WeBuddhist data<br/>human-reviewed rows"] --> P["Convert to the Tsegment rules,<br/>one cut per word"]
-    N["News sentences<br/>cut by a model, then corrected"] --> T
-    Q["Colloquial sentences<br/>built from hand-cut pieces"] --> T
-    P --> T["train/train.py"]
-    K["Base model<br/>KoichiYasuoka/bert-base-tibetan"] --> T
-    T --> M["Tsegment model<br/>on the Hugging Face Hub"]
-    M --> S["eval/score.py"]
-    X["Benchmark v1<br/>900 sentences, never trained on"] --> S
-    S --> R["Boundary F1"]
-```
+<img src="https://raw.githubusercontent.com/TenzDelek/Tsegment/main/docs/img/how-it-is-built.png" alt="How the model is built and tested: three kinds of training data and a base model go into training; the model is scored on benchmark v1" width="760">
 
 ## Repository layout
 
@@ -143,8 +123,8 @@ In `cut`:
 
 Removing every space and `+` from `cut` must give back `raw` exactly (whitespace aside).
 
-The benchmark is `data/test/benchmark_v1.jsonl` ([data/test/README.md](data/test/README.md)). `data/test/sample.jsonl` holds a few rows that show the format.
+The benchmark is `data/test/benchmark_v1.jsonl` ([data/test/README.md](https://github.com/TenzDelek/Tsegment/blob/main/data/test/README.md)). `data/test/sample.jsonl` holds a few rows that show the format.
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](https://github.com/TenzDelek/Tsegment/blob/main/LICENSE)
