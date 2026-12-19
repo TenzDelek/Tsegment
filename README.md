@@ -1,6 +1,6 @@
 # Tsegment
 
-**An open-source Tibetan word segmenter (tokenizer) for classical, modern and colloquial text, with a public hand-checked test set.**
+**Tibetan word segmenter (tokenizer) for classical, modern and colloquial text.**
 
 Tibetan writes no spaces between words. A tsek (་) separates syllables, but a word can be one syllable or several. Tsegment cuts Tibetan text into words.
 
@@ -38,12 +38,12 @@ In the output a space is a word boundary and `+` marks a fused particle (འི 
 
 Boundary F1 on benchmark v1 (900 hand-cut sentences, 300 per type). Details and caveats are in [docs/results.md](docs/results.md).
 
-| Segmenter | Classical | Colloquial | Modern | All |
-|---|---|---|---|---|
-| Syllable (split at every tsek) | 0.776 | 0.833 | 0.753 | 0.779 |
-| BERT-UPOS (Yasuoka) | 0.902 | 0.926 | 0.889 | 0.902 |
-| Botok 1.1.7 | 0.954 | 0.940 | 0.899 | 0.925 |
-| **Tsegment** | **0.972** | **0.993** | **0.968** | **0.975** |
+| Segmenter                      | Classical | Colloquial | Modern    | All       |
+| ------------------------------ | --------- | ---------- | --------- | --------- |
+| Syllable (split at every tsek) | 0.776     | 0.833      | 0.753     | 0.779     |
+| BERT-UPOS (Yasuoka)            | 0.902     | 0.926      | 0.889     | 0.902     |
+| Botok 1.1.7                    | 0.954     | 0.940      | 0.899     | 0.925     |
+| **Tsegment**                   | **0.972** | **0.993**  | **0.968** | **0.975** |
 
 The benchmark follows Tsegment's own rules, so part of the gap to other tools is a difference in rules.
 
@@ -59,6 +59,38 @@ Chinese, Japanese and Thai faced the same problem, and each moved from dictionar
 
 Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
+## Architecture
+
+How a sentence is cut:
+
+```mermaid
+flowchart TD
+    A["Input text<br/>སློབ་གྲྭར་འགྲོ།"] --> B["Split into syllables<br/>སློབ་ | གྲྭར་ | འགྲོ | །"]
+    B --> C["Encode as BERT tokens<br/>long texts are cut into windows"]
+    C --> D["Fine-tuned Tibetan BERT<br/>one tag per syllable: B | I+P | B | B"]
+    D --> E["Fixed rules<br/>spaces in the input, numbers, non-Tibetan words"]
+    E --> F["Join syllables into words<br/>སློབ་གྲྭ+ར་ འགྲོ །"]
+    F --> G["cut(): one string"]
+    F --> H["segment(): list of words"]
+```
+
+`B` starts a word, `I` continues it, and `+P` means the syllable ends in a fused particle.
+
+How the model is built and tested:
+
+```mermaid
+flowchart TD
+    W["WeBuddhist data<br/>human-reviewed rows"] --> P["Convert to the Tsegment rules,<br/>one cut per word"]
+    N["News sentences<br/>cut by a model, then corrected"] --> T
+    Q["Colloquial sentences<br/>built from hand-cut pieces"] --> T
+    P --> T["train/train.py"]
+    K["Base model<br/>KoichiYasuoka/bert-base-tibetan"] --> T
+    T --> M["Tsegment model<br/>on the Hugging Face Hub"]
+    M --> S["eval/score.py"]
+    X["Benchmark v1<br/>900 sentences, never trained on"] --> S
+    S --> R["Boundary F1"]
+```
+
 ## Repository layout
 
 ```
@@ -70,7 +102,7 @@ eval/score.py            scores a segmenter against a test file
 eval/results/            the scorer's output for the released model
 train/train.py           fine-tunes a Tibetan BERT
 train/colab.ipynb        runs the training on a free Colab GPU
-scripts/                 builds the training data (see below) and the benchmark tooling
+scripts/                 builds the training data and the benchmark tooling
 tests/                   unit tests, and check_labels.py for data files
 docs/rules.md            the segmentation rules
 docs/baselines.md        scores of the existing tools
@@ -79,49 +111,29 @@ docs/research.md         base models, datasets and prior work, with sources
 docs/plan.md             the project plan and its log
 ```
 
-## Training data
-
-Training data comes from [WeBuddhist/Bo-word-segmentation-data](https://github.com/WeBuddhist/Bo-word-segmentation-data), used with permission. Only its human-reviewed rows are used. The SegPOS part is left out: it records no annotator or reviewer, and it closely matches Botok's own output.
-
-```bash
-git clone https://github.com/WeBuddhist/Bo-word-segmentation-data
-python scripts/prepare_bows.py Bo-word-segmentation-data/output/dataset
-python scripts/convert_bows.py
-python scripts/unify_style.py
-```
-
-The first command writes `data/train/bows_train.jsonl` and `data/dev/bows_dev.jsonl`. The second converts them to the Tsegment rules ([docs/rules.md](docs/rules.md)) as `tsegment_train.jsonl` and `tsegment_dev.jsonl`: it cuts off glued punctuation, splits fused particles, and restores tseks missing in the source. Together they hold about 580,000 chunks in the test-set format: classical commentary, plus modern dictionary text full of technical vocabulary. Reviewer emails are not copied. The files are about 500 MB, so they are not stored in this repository.
-
-The third command writes `tsegment_train_v2.jsonl` and `tsegment_dev_v2.jsonl`, which is what `train/train.py` reads. The source chunks come from many reviewers, and they cut the same word in different ways: one text writes `ཁྱེད་རང་`, the next `ཁྱེད་ རང་`. A model trained on that mix learns to guess the reviewer, and on short modern sentences it cuts everything apart. `unify_style.py` picks one cut per word, following the rules, and applies it everywhere. Its word lists are in [scripts/style_words.txt](scripts/style_words.txt). It changes about 258,000 of the 550,000 training chunks and never reads `data/test/`.
-
-Two smaller files add the kinds of text the source lacks:
-
-```bash
-python scripts/news_rows.py --model models/ky-e2   # news sentences, cut by a model and then corrected
-python scripts/colloquial_rows.py                  # colloquial sentences built from hand-cut pieces
-python train/train.py --out models/run --extra data/train/news_silver.jsonl:3 data/train/colloquial_rows.jsonl:2
-```
-
-`news_rows.py` reads `data/train/news_raw.json`, a list of `{"raw", "url"}` news sentences that is not stored here. Both scripts leave out any sentence close to a benchmark or dev set row.
-
-`tsegment_dev_v2.jsonl` and `data/devset/` are for checking progress. The benchmark in `data/test/` stays separate and is never used for training or tuning.
-
 ## Test set format
 
-One JSON object per line:
+One JSON object per line. Here one is spread over several lines so it is easy to read:
 
 ```json
-{"id": 3, "type": "modern", "source": "...", "raw": "སློབ་གྲྭའི་སློབ་ཕྲུག་ཚོས་...", "cut": "སློབ་གྲྭ+འི་ སློབ་ཕྲུག་ ཚོ+ས་ ...", "note": ""}
+{
+  "id": 3,
+  "type": "modern",
+  "source": "...",
+  "raw": "སློབ་གྲྭའི་སློབ་ཕྲུག་ཚོས་...",
+  "cut": "སློབ་གྲྭ+འི་ སློབ་ཕྲུག་ ཚོ+ས་ ...",
+  "note": ""
+}
 ```
 
-| Field | Meaning |
-|---|---|
-| `id` | Unique number |
-| `type` | `classical`, `modern` or `colloquial` |
-| `source` | Where the sentence came from |
-| `raw` | The original sentence, unchanged |
-| `cut` | The same sentence, segmented |
-| `note` | Open questions about the cut |
+| Field                       | Meaning                                                 |
+| --------------------------- | ------------------------------------------------------- |
+| `id`                        | Unique number                                           |
+| `type`                      | `classical`, `modern` or `colloquial`                   |
+| `source`                    | Where the sentence came from                            |
+| `raw`                       | The original sentence, unchanged                        |
+| `cut`                       | The same sentence, segmented                            |
+| `note`                      | Open questions about the cut                            |
 | `drafted_by`, `reviewed_by` | Who drafted the cut and who checked it (benchmark rows) |
 
 In `cut`:
@@ -132,26 +144,6 @@ In `cut`:
 Removing every space and `+` from `cut` must give back `raw` exactly (whitespace aside).
 
 The benchmark is `data/test/benchmark_v1.jsonl` ([data/test/README.md](data/test/README.md)). `data/test/sample.jsonl` holds a few rows that show the format.
-
-## Scoring
-
-```bash
-pip install -e ".[eval]"
-python eval/score.py data/test/sample.jsonl --segmenter syllable
-python eval/score.py data/test/sample.jsonl --segmenter botok
-python eval/score.py data/test/benchmark_v1.jsonl --segmenter tsegment --model path/to/model
-python eval/score.py reviewed.jsonl --segmenter file --pred-file other.jsonl   # agreement between two files
-```
-
-The script prints precision, recall and F1 for word boundaries, overall and for each text type, both with and without attached-particle splits. Splits inside a run of punctuation (`། །` vs `།།`) are not scored.
-
-## Development
-
-```bash
-pip install -e ".[dev]"
-pytest
-ruff check .
-```
 
 ## License
 
