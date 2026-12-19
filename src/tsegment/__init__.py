@@ -17,10 +17,11 @@ from __future__ import annotations
 import os
 from typing import Optional
 
-from .segmenter import Segmenter
+from .segmenter import Segmenter, Words
+from .wordlist import WordList
 
-__version__ = "0.1.1"
-__all__ = ["DEFAULT_MODEL", "Segmenter", "cut", "load", "segment"]
+__version__ = "0.2.0"
+__all__ = ["DEFAULT_MODEL", "Segmenter", "WordList", "cut", "load", "segment"]
 
 DEFAULT_MODEL = "tenzdelek/tsegment"
 
@@ -42,15 +43,21 @@ def _default() -> Segmenter:
     return _segmenter or load()
 
 
-def segment(text: str, particles: bool = True) -> list[str]:
+def segment(text: str, particles: bool = True, words: Optional[Words] = None) -> list[str]:
     """Cut `text` into a list of words.
 
     A fused particle (འི ས ར འམ འང འོ) is an item of its own: བདེ་བའི་ gives
     'བདེ་བ', 'འི་'. With `particles=False` it stays on its word: 'བདེ་བའི་'.
+
+    `words` is an optional list of words to keep whole, names for example:
+    `segment(text, words=["ཡུ་ཊུབ་"])`. See `WordList`.
     """
-    return _default().segment(text, particles=particles)
+    return _default().segment(text, particles=particles, words=words)
 
 
-def cut(text: str) -> str:
-    """Cut `text` and return one string: a space between words, `+` before a fused particle."""
-    return _default().cut(text)
+def cut(text: str, words: Optional[Words] = None) -> str:
+    """Cut `text` and return one string: a space between words, `+` before a fused particle.
+
+    `words` is an optional list of words to keep whole, as in `segment`.
+    """
+    return _default().cut(text, words=words)

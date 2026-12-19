@@ -12,10 +12,13 @@ word (rule R7): `WHO`, `COVID-19`, `༢༠༢༦`, `1.5`.
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import Iterable, Optional, Union
 
 from .encoding import UnitEncoder
 from .labels import DIGIT, LETTER, TAGS, decode, unit_starts
+from .wordlist import WordList
+
+Words = Union[WordList, Iterable[str]]
 
 _MARK = "\u0F38"
 _INNER_ANY = set("-'’")  # join letters or digits: COVID-19, don't
@@ -100,8 +103,10 @@ class Segmenter:
         self.pad = tokenizer.pad_token_id or 0
         self.batch_size = batch_size
 
-    def cut_many(self, texts: list[str]) -> list[str]:
+    def cut_many(self, texts: list[str], words: Optional[Words] = None) -> list[str]:
         torch = self.torch
+        if words is not None and not isinstance(words, WordList):
+            words = WordList(words)
         prepared, jobs = [], []
         for ti, text in enumerate(texts):
             compact, after_space = _compact(text)
@@ -138,14 +143,16 @@ class Segmenter:
             # The honorific mark ༸ is its own token (R8).
             tags = ["B" if u == _MARK or (k and units[k - 1] == _MARK) else t for k, (u, t) in enumerate(zip(units, tags))]
             tags = ["B" + t[1:] if (k == 0 or k in forced) else t for k, t in enumerate(tags)]
+            if words is not None:
+                tags = words.apply(units, tags, forced)
             out.append(decode(units, tags))
         return out
 
-    def cut(self, text: str) -> str:
-        return self.cut_many([text])[0]
+    def cut(self, text: str, words: Optional[Words] = None) -> str:
+        return self.cut_many([text], words=words)[0]
 
-    def segment(self, text: str, particles: bool = True) -> list[str]:
+    def segment(self, text: str, particles: bool = True, words: Optional[Words] = None) -> list[str]:
         """The words as a list. A fused particle is an item of its own,
         or stays on its word with `particles=False`."""
-        cut = self.cut(text)
+        cut = self.cut(text, words=words)
         return [w for w in re.split(r"[ +]+", cut) if w] if particles else cut.replace("+", "").split()

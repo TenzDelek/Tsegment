@@ -32,6 +32,20 @@ tsegment "ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་�
 tsegment < file.txt > cut.txt        # one text per line
 ```
 
+### Your own words
+
+The model sometimes cuts a name or a new foreign word in two. Give it a list of words to keep whole (version 0.2.0 or later):
+
+```python
+cut("ངས་ཡུ་ཊུབ་ལ་བལྟས་པ་ཡིན།")
+# 'ང+ས་ ཡུ་ ཊུབ་ ལ་ བལྟས་པ་ ཡིན །'
+
+cut("ངས་ཡུ་ཊུབ་ལ་བལྟས་པ་ཡིན།", words=["ཡུ་ཊུབ་"])
+# 'ང+ས་ ཡུ་ཊུབ་ ལ་ བལྟས་པ་ ཡིན །'
+```
+
+For a longer list, use `WordList.from_file("words.txt")` (one word per line) as `words`, or `tsegment --words words.txt` on the command line. Fused particles are still split off a listed word, and a longer word that the model kept whole is not cut up. The list doesn't look at context, so use it for names and terms, not for everyday words.
+
 In the output a space is a word boundary and `+` marks a fused particle (འི ས ར འམ འང འོ). What counts as a word is set out in [docs/rules.md](https://github.com/TenzDelek/Tsegment/blob/main/docs/rules.md).
 
 ## Results
@@ -74,7 +88,7 @@ How the model is built and tested:
 ## Repository layout
 
 ```
-src/tsegment/            the package: segmenter.py, labels.py (syllable tags), encoding.py
+src/tsegment/            the package: segmenter.py, labels.py (syllable tags), encoding.py, wordlist.py
 data/test/               benchmark v1: 900 hand-cut sentences (never trained on)
 data/devset/             159 news and colloquial sentences for tuning
 data/external/           Moore & Li's 100 utterances in our format
