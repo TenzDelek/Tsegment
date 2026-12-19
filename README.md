@@ -96,6 +96,7 @@ eval/score.py            scores a segmenter against a test file
 eval/results/            the scorer's output for the released model
 train/train.py           fine-tunes a Tibetan BERT
 train/colab.ipynb        runs the training on a free Colab GPU
+train/distill.py         trains small, fast models to copy Tsegment (colab_distill.ipynb runs it)
 scripts/                 builds the training data and the benchmark tooling
 tests/                   unit tests, and check_labels.py for data files
 docs/rules.md            the segmentation rules
