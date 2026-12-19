@@ -18,6 +18,9 @@ one cut per word and applies it everywhere.
         most of the time is kept whole everywhere
     J4  the suffixes ཅན མཁན ཤོས join the word before them          (R1)
     J5  regroup: བོད་ མི་ མང་ becomes བོད་ མི་མང་, not བོད་མི་ མང་    (D4)
+    S5  automatic splits, the mirror of J3: a word that is glued in a few
+        rows but cut in at least 80% of its occurrences is cut everywhere,
+        the way it is cut most often: ན་ནི་ becomes ན་ ནི་
 
 J3 counts, for every multi-syllable word in the training data, how often its
 syllables appear as one word and how often as several. It joins when the
@@ -36,13 +39,18 @@ skip the མི guard.
 Nothing here reads data/test/. A join never crosses a space in `raw`, a
 fused particle or punctuation.
 
+S5 is decided on the data as it stands after the other steps. It leaves alone
+words in the manual lists, automatic joins, words that end in མ or མི (the
+glued form is often a different word: ལས་མི "worker", ལས་ མི་ "from not"),
+and Sanskrit.
+
 Usage:
     python scripts/unify_style.py
     python scripts/unify_style.py --report 40   # also print sample changes
 
 Reads  data/train/tsegment_train.jsonl, data/dev/tsegment_dev.jsonl
 Writes data/train/tsegment_train_v2.jsonl, data/dev/tsegment_dev_v2.jsonl
-       data/train/join_auto.tsv (the J4 list, for inspection)
+       data/train/join_auto.tsv, data/train/split_auto.tsv (the J3 and S5 lists)
 """
 
 from __future__ import annotations
@@ -55,6 +63,7 @@ from collections import Counter
 from pathlib import Path
 
 TSEKS = re.compile("[\u0F0B\u0F0C]")
+TSEK_CHARS = "\u0F0B\u0F0C"
 SYL = re.compile("[^\u0F0B\u0F0C]+[\u0F0B\u0F0C]*")
 TIB = re.compile(r"^[\u0F40-\u0FBC\u0F0B\u0F0C]+$")
 MAX_SYL = 5
@@ -80,6 +89,7 @@ BIG = set("བརྒྱ སྟོང ཁྲི འབུམ".split())
 LINKS = set("རྩ ཉེར སོ ཞེ ང རེ དོན གྱ གོ".split())  # ཉི་ཤུ་རྩ་གཅིག, སུམ་ཅུ་སོ་གཉིས …
 # After a word that ends in མི, these show the མི is "person", not "not".
 QUANT = {("ཐམས", "ཅད"), ("ཀུན",), ("ཚང", "མ"), ("མང", "པོ"), ("ཁག",), ("འགའ",), ("ཁ", "ཤས")}
+SANSKRIT = re.compile("[\u0F71\u0F7E\u0F7F\u0F83\u0F84\u0F4A-\u0F4E\u0F65\u0F9A-\u0F9E\u0FB5\u0F76-\u0F79]")
 NUM_ANY = set("གཅིག གཉིས གསུམ བཞི ལྔ དྲུག བདུན བརྒྱད དགུ བཅུ བརྒྱ འབུམ".split())  # J4 skips these
 
 
@@ -138,7 +148,9 @@ def glue(words: list[Word]) -> Word:
 
 def cut_word(word: Word, sizes: list[int]) -> list[Word]:
     """Cut the first part of `word` into pieces of `sizes` syllables."""
-    pieces, s, i = [], SYL.findall(word.parts[0]), 0
+    text = word.parts[0]
+    pieces, s, i = [], SYL.findall(text), 0
+    s[0] = text[: len(text) - len(text.lstrip(TSEK_CHARS))] + s[0]  # a stray tsek at the start stays
     for k, size in enumerate(sizes):
         text = "".join(s[i:i + size])
         i += size
@@ -186,13 +198,14 @@ def load_lists(path: Path):
     return join, modern, initial, guarded, split, regroup, negation
 
 
-def count(path: Path):
+def count(path: Path, want: set | None = None):
     """How often each syllable sequence is one word, and how often several.
 
     Also returns the words that often follow a clear negation: a lone མ that
     cannot be a suffix, because a particle, punctuation or a space is before it.
     """
     joined, split, seen, negated = Counter(), Counter(), Counter(), Counter()
+    patterns: dict = {}  # for the words in `want`: how the pieces are sized when it is cut
     with path.open(encoding="utf-8") as f:
         for line in f:
             row = json.loads(line)
@@ -217,8 +230,13 @@ def count(path: Path):
                     if len(key) > MAX_SYL:
                         break
                     split[key] += 1
+                    if want is not None and key in want:
+                        sizes = tuple(len(x.key) for x in ws[i:j + 1])
+                        patterns.setdefault(key, Counter())[sizes] += 1
                     if not ws[j].open_right:
                         break
+    if want is not None:
+        return patterns
     verbish = {k for k, n in negated.items() if n >= 5 and n / seen[k] >= 0.006}
     return joined, split, verbish
 
@@ -235,6 +253,25 @@ def auto_list(joined: Counter, split: Counter, blocked: set) -> dict:
         share = j / (j + s)
         if (not func and share >= 0.5) or (func and share >= 0.75 and j >= 20):
             out[key] = j
+    return out
+
+
+def auto_splits(path: Path, blocked: set) -> dict:
+    """Words to cut everywhere, with the sizes of the pieces (step S5)."""
+    joined, split, _ = count(path)
+    want = set()
+    for key, j in joined.items():
+        s = split.get(key, 0)
+        if s < 20 or s / (j + s) < 0.8 or key in blocked or key[-1] in ("མ", "མི"):
+            continue
+        if all(x in DIGITS | TENS | BIG | LINKS for x in key) or any(SANSKRIT.search(x) for x in key):
+            continue
+        want.add(key)
+    out = {}
+    for key, pats in count(path, want).items():
+        sizes, n = pats.most_common(1)[0]
+        if n / sum(pats.values()) >= 0.8:
+            out[key] = (list(sizes), joined[key], split[key])
     return out
 
 
@@ -431,38 +468,66 @@ def main() -> int:
     with (args.data / "train" / "join_auto.tsv").open("w", encoding="utf-8") as f:
         for key, j in sorted(auto.items(), key=lambda kv: -split_counts[kv[0]]):
             f.write(f"{'་'.join(key)}\t{j}\t{split_counts[key]}\n")
-    print(f"manual joins {len(manual | initial | modern | guarded):,}   automatic joins {len(auto):,}   manual splits {len(split_list):,}")
-
     lists = (lex, lex_modern, initial, manual, verbish, split_list, split_counts, regroup, negation)
-    for name in ("train", "dev"):
-        src = args.data / name / f"tsegment_{name}.jsonl"
-        dst = args.data / name / f"tsegment_{name}_v2.jsonl"
-        stats: Counter = Counter()
-        changed = []
-        with src.open(encoding="utf-8") as f, dst.open("w", encoding="utf-8") as out:
+
+    # First pass: every step but S5, into a temporary file.
+    names = ("train", "dev")
+    src = {n: args.data / n / f"tsegment_{n}.jsonl" for n in names}
+    tmp = {n: args.data / n / f"tsegment_{n}_v2.tmp" for n in names}
+    dst = {n: args.data / n / f"tsegment_{n}_v2.jsonl" for n in names}
+    stats = {n: Counter() for n in names}
+    for n in names:
+        with src[n].open(encoding="utf-8") as f, tmp[n].open("w", encoding="utf-8") as out:
             for line in f:
                 row = json.loads(line)
-                stats["chunks"] += 1
-                new = unify(row, lists, stats)
-                if new.replace(" ", "").replace("+", "") != row["cut"].replace(" ", "").replace("+", ""):
+                row["cut"] = unify(row, lists, stats[n])
+                out.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    # Second pass: S5, decided on the training data as it now stands.
+    blocked = manual | modern | initial | guarded | set(regroup) | set(negation) | set(split_list) | set(auto)
+    cuts = auto_splits(tmp["train"], blocked)
+    with (args.data / "train" / "split_auto.tsv").open("w", encoding="utf-8") as f:
+        for key, (sizes, j, sp) in sorted(cuts.items(), key=lambda kv: -kv[1][1]):
+            pieces = [w.parts[0] for w in cut_word(Word(["་".join(key)], False), sizes)]
+            f.write(f"{' '.join(pieces)}\t{j}\t{sp}\n")
+    print(f"manual joins {len(manual | initial | modern | guarded):,}   automatic joins {len(auto):,}   "
+          f"manual splits {len(split_list):,}   automatic splits {len(cuts):,}")
+
+    for n in names:
+        st, changed = stats[n], []
+        with src[n].open(encoding="utf-8") as f0, tmp[n].open(encoding="utf-8") as f1, \
+                dst[n].open("w", encoding="utf-8") as out:
+            for line0, line1 in zip(f0, f1):
+                old, row = json.loads(line0)["cut"], json.loads(line1)
+                words = []
+                for w in parse(row["raw"], row["cut"]):
+                    if w.tib and w.key in cuts:
+                        st["S5 automatic split"] += 1
+                        st["- " + "་".join(w.key)] += 1
+                        words.extend(cut_word(w, cuts[w.key][0]))
+                    else:
+                        words.append(w)
+                new = render(words)
+                if new.replace(" ", "").replace("+", "") != old.replace(" ", "").replace("+", ""):
                     raise SystemExit(f"text changed in {row['id']}")
-                if new != row["cut"]:
-                    stats["chunks changed"] += 1
-                    if name == "dev":
-                        changed.append((row["cut"], new))
+                st["chunks"] += 1
+                if new != old:
+                    st["chunks changed"] += 1
+                    if n == "dev":
+                        changed.append((old, new))
                 row["cut"] = new
                 out.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print(f"\n[{name}]")
+        tmp[n].unlink()
+        print(f"\n[{n}]")
         for k in ("chunks", "chunks changed"):
-            print(f"  {k:<22}{stats[k]:>10,}")
-        for k, v in sorted(stats.items()):
-            if k[:2] in ("S1", "S2", "S3", "S4", "J1", "J2", "J4", "J5"):
+            print(f"  {k:<22}{st[k]:>10,}")
+        for k, v in sorted(st.items()):
+            if k[:2] in ("S1", "S2", "S3", "S4", "S5", "J1", "J2", "J4", "J5"):
                 print(f"  {k:<22}{v:>10,}")
-        words = sorted(((v, k) for k, v in stats.items() if k.startswith("  ")), reverse=True)
-        print("  most joined: " + "  ".join(f"{k.strip()} {v:,}" for v, k in words[:40]))
-        held = sorted(((v, k) for k, v in stats.items() if k.startswith("! ")), reverse=True)
-        print("  held back by a guard: " + "  ".join(f"{k[2:]} {v:,}" for v, k in held[:40]))
-        if name == "dev" and args.report:
+        for title, mark in (("most joined", "  "), ("most cut by S5", "- "), ("held back by a guard", "! ")):
+            words = sorted(((v, k) for k, v in st.items() if k.startswith(mark)), reverse=True)
+            print(f"  {title}: " + "  ".join(f"{k[2:]} {v:,}" for v, k in words[:40]))
+        if n == "dev" and args.report:
             for old, new in random.Random(args.seed).sample(changed, min(args.report, len(changed))):
                 print("\n  - " + old + "\n  + " + new)
     return 0

@@ -49,8 +49,9 @@
 
 # Lexicalized negations (R6) and fixed connectives (D7)
 མ་ཟད མ་གཏོགས མ་གཏོགས་པ འོན་ཏེ རེ་ཞིག
-# Fixed set phrases that name one thing (D4)
-དུས་གསུམ སྐུ་གསུམ སྒོ་གསུམ ཁམས་གསུམ ཕྱོགས་བཅུ ས་བཅུ
+# Words whose parts don't stand alone with that meaning
+གང་རུང ཇི་བཞིན ཇི་སྲིད དེ་སྲིད ཇི་སྙེད དེ་སྙེད ཁག་གཅིག ཡི་རང ལོ་ངོ རང་རེ ཁྱོད་རང ཆེན་མོ
+ཀུན་ཏུ་བཟང་པོ རྣམ་པར་སྣང་མཛད སྣང་མཛད རབ་ཏུ་བྱུང་བ
 
 [join-modern]
 # Joined only in rows of type "modern". In classical text the same syllables
@@ -82,6 +83,13 @@
 # Topic and focus particles
 ད་ ནི དེ་ ཡང དེ་ ཙམ དེ་ ལས གང་ ཡང
 ནམ་ ཡང སླར་ ཡང ཅི་ ཡང འགའ་ ཡང ཇི་ ཙམ ཅི་ ཙམ
+# Phrases that are the sum of their parts (D4): "have or not", "body and speech", "like that"
+ཡོད་ མེད ལུས་ ངག ལུས་ སེམས དེ་ ལྟ་བུ འདི་ ལྟ་བུ ཇི་ ལྟ་བུ
+དེ་ ལྟ འདི་ ལྟ ཇི་ ལྟ དེ་ ཉིད འདི་ ཉིད འདི་ སྐད དེ་ སྐད ཇི་ སྐད ག་ ལ ཅི་ སྟེ
+# A noun and its number are two words: "three times", "ten directions"
+དུས་ གསུམ སྐུ་ གསུམ སྒོ་ གསུམ ཁམས་ གསུམ ཕྱོགས་ བཅུ ས་ བཅུ
+# Light verbs are separate (D3)
+ཕྱག་ འཚལ
 
 [split-negation]
 # Some source rows glue the negation མ onto the word before it. These are cut
