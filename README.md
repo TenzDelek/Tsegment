@@ -1,4 +1,4 @@
-# Tsegment
+# Tsegment (ཚེག་མེན)
 
 **Tibetan word segmenter (tokenizer) for classical, modern and colloquial text.**
 
