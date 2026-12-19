@@ -43,7 +43,7 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=0.5, help="flag at this share of shared n-grams")
     args = ap.parse_args()
 
-    tests = [json.loads(l) for l in args.test_file.open(encoding="utf-8") if l.strip()]
+    tests = [json.loads(line) for line in args.test_file.open(encoding="utf-8") if line.strip()]
     test_grams = [grams(r["raw"], args.n) for r in tests]
     index: dict[tuple[str, ...], list[int]] = defaultdict(list)
     for i, g in enumerate(test_grams):

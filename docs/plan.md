@@ -1,5 +1,7 @@
 # Tsegment project plan
 
+> **Where we are (2026-12-19):** Phases 1–6 are done. Phase 7: the benchmark is scored (`docs/results.md`) and the package is ready; the model upload to the Hugging Face Hub and the release on PyPI are left.
+
 ## Context
 
 Tsegment is an open (Apache-2.0), free, learned Tibetan word segmenter. Its job is to show, with a fair public score, that a context-aware model beats Botok, especially on modern and colloquial text. So far the work has been piecemeal: a scoring script, a training-data builder and a draft tool. This plan sets the order, the design decisions and the finish line for each phase, so each step builds on the one before.
@@ -170,7 +172,3 @@ Phase 6 can start on the converted dev set before the benchmark is frozen. Phase
 - **Scorer sanity:** Botok on the Moore set reproduces about 0.569 boundary F1.
 - **Model:** dev F1 per type beats Botok and BERT-UPOS in `eval/score.py`, after `--segmenter tsegment` is added.
 - **Release:** a fresh venv runs `pip install .` and `segment("…")` works on a CPU with no GPU.
-
-## Next action after approval
-
-Phase 1, then Phase 2: write `docs/research.md`, then draft rules v1 for the user to review.

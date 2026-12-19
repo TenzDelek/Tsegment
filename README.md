@@ -4,7 +4,37 @@
 
 Tibetan writes no spaces between words. A tsek (་) separates syllables, but a word can be one syllable or several. Tsegment cuts Tibetan text into words.
 
-> **Status:** the model is trained and scored. Packaging for `pip install` and the model upload are next.
+> **Status:** version 0.1. The model is trained and scored. Until it is uploaded to the Hugging Face Hub, pass your own model folder to `load()`.
+
+## Install and use
+
+```bash
+pip install git+https://github.com/TenzDelek/Tsegment
+```
+
+```python
+from tsegment import segment, cut
+
+segment("ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་ཡིན།")
+# ['ང་', 'ཚོ་', 'སློབ་གྲྭ', 'ར་', 'འགྲོ་', 'གི་', 'ཡིན', '།']
+
+segment("ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་ཡིན།", particles=False)
+# ['ང་', 'ཚོ་', 'སློབ་གྲྭར་', 'འགྲོ་', 'གི་', 'ཡིན', '།']
+
+cut("ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་ཡིན།")
+# 'ང་ ཚོ་ སློབ་གྲྭ+ར་ འགྲོ་ གི་ ཡིན །'
+```
+
+The model (about 430 MB) is downloaded from the Hugging Face Hub on first use and runs on a CPU. To use a local folder or another model, call `tsegment.load("path/to/model")` first, or set the `TSEGMENT_MODEL` environment variable.
+
+From the command line:
+
+```bash
+tsegment "ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་ཡིན།"
+tsegment < file.txt > cut.txt        # one text per line
+```
+
+In the output a space is a word boundary and `+` marks a fused particle (འི ས ར འམ འང འོ). What counts as a word is set out in [docs/rules.md](docs/rules.md).
 
 ## Results
 
@@ -17,7 +47,7 @@ Boundary F1 on benchmark v1 (900 hand-cut sentences, 300 per type). Details and 
 | Botok 1.1.7 | 0.954 | 0.940 | 0.899 | 0.925 |
 | **Tsegment** | **0.972** | **0.993** | **0.968** | **0.975** |
 
-The benchmark follows Tsegment's own rules ([docs/rules.md](docs/rules.md)), so part of the gap to other tools is a difference in rules.
+The benchmark follows Tsegment's own rules, so part of the gap to other tools is a difference in rules.
 
 ## Why
 
@@ -25,32 +55,30 @@ Most Tibetan word segmentation today works from a dictionary and rules. That app
 
 Chinese, Japanese and Thai faced the same problem, and each moved from dictionary matching to learned models. Tsegment takes that route for Tibetan:
 
-1. **A public test set.** Hand-checked sentences across classical, modern and colloquial Tibetan, so any segmenter can be measured the same way.
-2. **A baseline.** Existing tools are scored on that test set.
-3. **A learned model.** A Tibetan BERT is fine-tuned to label each syllable, with a dictionary as a helper.
+1. **A public test set.** Hand-cut sentences across classical, modern and colloquial Tibetan, so any segmenter can be measured the same way.
+2. **Baselines.** Existing tools are scored on that test set ([docs/baselines.md](docs/baselines.md)).
+3. **A learned model.** A Tibetan BERT is fine-tuned to label each syllable as the start or the inside of a word, with or without a fused particle.
 
 Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
 ## Repository layout
 
 ```
-data/test/               hand-checked test sentences (JSONL)
+src/tsegment/            the package: segmenter.py, labels.py (syllable tags), encoding.py
+data/test/               benchmark v1: 900 hand-cut sentences (never trained on)
 data/devset/             159 news and colloquial sentences for tuning
-docs/plan.md             project plan: phases, decisions, risks
-docs/research.md         base models, datasets and prior work, with sources
+data/external/           Moore & Li's 100 utterances in our format
+eval/score.py            scores a segmenter against a test file
+eval/results/            the scorer's output for the released model
+train/train.py           fine-tunes a Tibetan BERT
+train/colab.ipynb        runs the training on a free Colab GPU
+scripts/                 builds the training data (see below) and the benchmark tooling
+tests/                   unit tests, and check_labels.py for data files
+docs/rules.md            the segmentation rules
 docs/baselines.md        scores of the existing tools
 docs/results.md          Tsegment's scores, and how to read them
-docs/rules.md            segmentation rules and how sentences enter the benchmark
-eval/score.py            scores a segmenter against the test set
-scripts/draft_cuts.py    Botok's cut in the test-set format (for comparing tools)
-scripts/prepare_bows.py  builds training data from Bo-word-segmentation-data
-scripts/convert_bows.py  converts that data to the Tsegment rules
-scripts/check_overlap.py checks benchmark sentences against the training data
-scripts/review_sheet.py  turns drafts into a plain-text review sheet and reads it back
-src/tsegment/            the segmenter: labels.py (syllable tags), encoding.py, segmenter.py
-tests/check_labels.py    cut -> tags -> cut round trip on any data file
-train/train.py           fine-tunes a Tibetan BERT on the converted data
-train/colab.ipynb        runs data building and training on a free Colab GPU
+docs/research.md         base models, datasets and prior work, with sources
+docs/plan.md             the project plan and its log
 ```
 
 ## Training data
@@ -68,7 +96,17 @@ The first command writes `data/train/bows_train.jsonl` and `data/dev/bows_dev.js
 
 The third command writes `tsegment_train_v2.jsonl` and `tsegment_dev_v2.jsonl`, which is what `train/train.py` reads. The source chunks come from many reviewers, and they cut the same word in different ways: one text writes `ཁྱེད་རང་`, the next `ཁྱེད་ རང་`. A model trained on that mix learns to guess the reviewer, and on short modern sentences it cuts everything apart. `unify_style.py` picks one cut per word, following the rules, and applies it everywhere. Its word lists are in [scripts/style_words.txt](scripts/style_words.txt). It changes about 258,000 of the 550,000 training chunks and never reads `data/test/`.
 
-The dev set is for checking progress during training. The benchmark in `data/test/` stays separate and is never used for training.
+Two smaller files add the kinds of text the source lacks:
+
+```bash
+python scripts/news_rows.py --model models/ky-e2   # news sentences, cut by a model and then corrected
+python scripts/colloquial_rows.py                  # colloquial sentences built from hand-cut pieces
+python train/train.py --out models/run --extra data/train/news_silver.jsonl:3 data/train/colloquial_rows.jsonl:2
+```
+
+`news_rows.py` reads `data/train/news_raw.json`, a list of `{"raw", "url"}` news sentences that is not stored here. Both scripts leave out any sentence close to a benchmark or dev set row.
+
+`tsegment_dev_v2.jsonl` and `data/devset/` are for checking progress. The benchmark in `data/test/` stays separate and is never used for training or tuning.
 
 ## Test set format
 
@@ -95,7 +133,7 @@ In `cut`:
 
 Removing every space and `+` from `cut` must give back `raw` exactly (whitespace aside).
 
-`data/test/sample.jsonl` holds a few rows that show the format. `data/test/drafts.jsonl` holds benchmark sentences waiting for review. Neither is a benchmark yet.
+The benchmark is `data/test/benchmark_v1.jsonl` ([data/test/README.md](data/test/README.md)). `data/test/sample.jsonl` holds a few rows that show the format.
 
 ## Scoring
 
@@ -103,14 +141,19 @@ Removing every space and `+` from `cut` must give back `raw` exactly (whitespace
 pip install -e ".[eval]"
 python eval/score.py data/test/sample.jsonl --segmenter syllable
 python eval/score.py data/test/sample.jsonl --segmenter botok
+python eval/score.py data/test/benchmark_v1.jsonl --segmenter tsegment --model path/to/model
 python eval/score.py reviewed.jsonl --segmenter file --pred-file other.jsonl   # agreement between two files
 ```
 
 The script prints precision, recall and F1 for word boundaries, overall and for each text type, both with and without attached-particle splits. Splits inside a run of punctuation (`། །` vs `།།`) are not scored.
 
-## Adding benchmark sentences
+## Development
 
-See [docs/rules.md](docs/rules.md). In short: cuts are drafted by following the rules (not with Botok, so reviewers aren't anchored to its answers), a native speaker reviews every row, and only reviewed rows enter the benchmark.
+```bash
+pip install -e ".[dev]"
+pytest
+ruff check .
+```
 
 ## License
 

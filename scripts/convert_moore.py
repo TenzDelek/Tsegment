@@ -11,6 +11,7 @@ set by the "words only" F1, and treat it as a secondary, out-of-domain check.
 Usage:
     python scripts/convert_moore.py data/external/moore2026.jsonl
 """
+from __future__ import annotations
 
 import json
 import re

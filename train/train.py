@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "eval"))
 
+import score  # noqa: E402
 import torch  # noqa: E402
 from transformers import (  # noqa: E402
     AutoModelForTokenClassification,
@@ -33,7 +34,6 @@ from transformers import (  # noqa: E402
     get_linear_schedule_with_warmup,
 )
 
-import score  # noqa: E402
 from tsegment.encoding import IGNORE, TAG2ID, UnitEncoder  # noqa: E402
 from tsegment.labels import TAGS, LabelError, encode  # noqa: E402
 from tsegment.segmenter import Segmenter  # noqa: E402

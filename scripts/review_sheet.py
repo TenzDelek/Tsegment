@@ -48,7 +48,7 @@ def compact(text: str) -> str:
 
 
 def load(path: Path) -> list[dict]:
-    return [json.loads(l) for l in path.open(encoding="utf-8") if l.strip()]
+    return [json.loads(line) for line in path.open(encoding="utf-8") if line.strip()]
 
 
 def export(src: Path, dst: Path) -> None:

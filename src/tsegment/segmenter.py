@@ -1,9 +1,9 @@
 """Segment Tibetan text with a trained Tsegment model.
 
-    from tsegment.segmenter import Segmenter
+    from tsegment import Segmenter
     seg = Segmenter("path/or/hub-id")
     seg.cut("བདེ་བའི་ཆོས།")      # 'བདེ་བ+འི་ ཆོས །'
-    seg.segment("བདེ་བའི་ཆོས།")  # ['བདེ་བ', 'འི་', 'ཆོས་', '།']
+    seg.segment("བདེ་བའི་ཆོས།")  # ['བདེ་བ', 'འི་', 'ཆོས', '།']
 
 Needs torch and transformers. A space in the input is always kept as a word
 boundary (rule D2). A run of digits or of non-Tibetan letters is always one
@@ -144,6 +144,8 @@ class Segmenter:
     def cut(self, text: str) -> str:
         return self.cut_many([text])[0]
 
-    def segment(self, text: str) -> list[str]:
-        """Words and fused particles as a list (particles are their own items)."""
-        return [w for w in re.split(r"[ +]+", self.cut(text)) if w]
+    def segment(self, text: str, particles: bool = True) -> list[str]:
+        """The words as a list. A fused particle is an item of its own,
+        or stays on its word with `particles=False`."""
+        cut = self.cut(text)
+        return [w for w in re.split(r"[ +]+", cut) if w] if particles else cut.replace("+", "").split()

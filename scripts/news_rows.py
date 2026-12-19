@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import unify_style as U  # noqa: E402
 from check_overlap import grams  # noqa: E402
+
 from tsegment.labels import LabelError, encode  # noqa: E402
 
 SUFFIXES = {"ཐབས", "སྟངས", "ལུགས"}
@@ -156,7 +157,7 @@ def main() -> int:
 
     held = []
     for path in (args.data / "test" / "benchmark_v1.jsonl", args.data / "devset" / "dev_v1.jsonl"):
-        held += [grams(json.loads(l)["raw"], 4) for l in path.open(encoding="utf-8") if l.strip()]
+        held += [grams(json.loads(line)["raw"], 4) for line in path.open(encoding="utf-8") if line.strip()]
     held_index: dict = {}
     for k, g in enumerate(held):
         for x in g:

@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from check_overlap import grams  # noqa: E402
+
 from tsegment.labels import encode  # noqa: E402
 
 # (plain form, agent form, person). Person 1 takes ཡིན / ཡོད, the others རེད / འདུག.
@@ -227,7 +228,7 @@ def main() -> int:
 
     held = []
     for path in (args.data / "test" / "benchmark_v1.jsonl", args.data / "devset" / "dev_v1.jsonl"):
-        held += [grams(json.loads(l)["raw"], 4) for l in path.open(encoding="utf-8") if l.strip()]
+        held += [grams(json.loads(line)["raw"], 4) for line in path.open(encoding="utf-8") if line.strip()]
     index: dict = {}
     for k, g in enumerate(held):
         for x in g:
