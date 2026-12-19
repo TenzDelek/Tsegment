@@ -24,6 +24,10 @@ from transformers import (
 )
 from transformers.modeling_outputs import TokenClassifierOutput
 
+# The large model that the students copy: the `large` revision, because the main one is now a student itself.
+TEACHER = "tenzdelek/tsegment"
+TEACHER_REVISION = "large"
+
 # Learning rate per student: a copied model needs small steps, a new one needs large ones.
 STUDENTS = {"bert-3l": 5e-5, "bert-small": 5e-4, "bilstm": 1e-3, "bilstm-2l": 1e-3}
 
@@ -61,6 +65,11 @@ class BiLSTMForTokenClassification(PreTrainedModel):
             x, _ = self.lstm(x)
         x, _ = pad_packed_sequence(x, batch_first=True, total_length=input_ids.shape[1])
         return TokenClassifierOutput(logits=self.classifier(self.dropout(x)))
+
+
+def source(model: str) -> dict:
+    """Arguments for from_pretrained: the default teacher comes from its own revision."""
+    return {"pretrained_model_name_or_path": str(model), **({"revision": TEACHER_REVISION} if model == TEACHER else {})}
 
 
 def project(table: torch.Tensor, width: int, std: float) -> torch.Tensor:
@@ -111,4 +120,4 @@ def load_student(folder):
 
         AutoConfig.register(BiLSTMConfig.model_type, BiLSTMConfig)
         AutoModelForTokenClassification.register(BiLSTMConfig, BiLSTMForTokenClassification)
-    return AutoModelForTokenClassification.from_pretrained(folder, dtype=torch.float32)
+    return AutoModelForTokenClassification.from_pretrained(**source(folder), dtype=torch.float32)

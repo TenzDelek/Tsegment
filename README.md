@@ -23,7 +23,9 @@ cut("ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་ཡི
 # 'ང་ ཚོ་ སློབ་གྲྭ+ར་ འགྲོ་ གི་ ཡིན །'
 ```
 
-The model ([tenzdelek/tsegment](https://huggingface.co/tenzdelek/tsegment), about 430 MB) is downloaded from the Hugging Face Hub on first use and runs on a CPU. To use a local folder or another model, call `tsegment.load("path/to/model")` first, or set the `TSEGMENT_MODEL` environment variable.
+The model ([tenzdelek/tsegment](https://huggingface.co/tenzdelek/tsegment), about 44 MB) is downloaded from the Hugging Face Hub on first use and runs on a CPU. To use a local folder or another model, call `tsegment.load("path/to/model")` first, or set the `TSEGMENT_MODEL` environment variable.
+
+Until December 2026 the model was a 434 MB BERT. The current one is a small copy of it that scores the same on the benchmark and runs about 16 times faster on a CPU. The large one is still available: `hf download tenzdelek/tsegment --revision large --local-dir tsegment-large`, then `tsegment.load("tsegment-large")`.
 
 From the command line:
 
@@ -57,9 +59,11 @@ Boundary F1 on benchmark v1 (900 hand-cut sentences, 300 per type). Details and 
 | Syllable (split at every tsek) | 0.776     | 0.833      | 0.753     | 0.779     |
 | BERT-UPOS (Yasuoka)            | 0.902     | 0.926      | 0.889     | 0.902     |
 | Botok 1.1.7                    | 0.954     | 0.940      | 0.899     | 0.925     |
-| **Tsegment**                   | **0.972** | **0.993**  | **0.968** | **0.975** |
+| **Tsegment**                   | **0.969** | **0.992**  | **0.969** | **0.975** |
 
 The benchmark follows Tsegment's own rules, so part of the gap to other tools is a difference in rules.
+
+Speed on an M3 Mac, CPU only: Tsegment about 33,500 syllables per second, Botok about 8,300.
 
 ## Why
 
@@ -69,7 +73,7 @@ Chinese, Japanese and Thai faced the same problem, and each moved from dictionar
 
 1. **A public test set.** Hand-cut sentences across classical, modern and colloquial Tibetan, so any segmenter can be measured the same way.
 2. **Baselines.** Existing tools are scored on that test set ([docs/baselines.md](https://github.com/TenzDelek/Tsegment/blob/main/docs/baselines.md)).
-3. **A learned model.** A Tibetan BERT is fine-tuned to label each syllable as the start or the inside of a word, with or without a fused particle.
+3. **A learned model.** A Tibetan BERT is fine-tuned to label each syllable as the start or the inside of a word, with or without a fused particle. A small BERT (4 layers) then learns to copy it, and that small model is the one released.
 
 Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
@@ -77,7 +81,7 @@ Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
 How a sentence is cut:
 
-<img src="https://raw.githubusercontent.com/TenzDelek/Tsegment/main/docs/img/how-it-cuts.png" alt="How a sentence is cut: split into syllables, tag each syllable with the fine-tuned BERT, apply the fixed rules, join syllables into words" width="420">
+<img src="https://raw.githubusercontent.com/TenzDelek/Tsegment/main/docs/img/how-it-cuts.png" alt="How a sentence is cut: split into syllables, tag each syllable with the BERT model, apply the fixed rules, join syllables into words" width="420">
 
 `B` starts a word, `I` continues it, and `+P` means the syllable ends in a fused particle.
 

@@ -11,7 +11,7 @@ import argparse
 import time
 from pathlib import Path
 
-from students import load_student
+from students import TEACHER, load_student, source
 from transformers import AutoTokenizer
 
 from train import ROOT, evaluate, load_rows  # also sets sys.path
@@ -21,7 +21,7 @@ from tsegment.segmenter import Segmenter
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", type=Path)
-    ap.add_argument("--teacher", default="tenzdelek/tsegment")
+    ap.add_argument("--teacher", default=TEACHER)
     args = ap.parse_args()
 
     rows = load_rows(ROOT / "data/devset/dev_v1.jsonl")
@@ -32,7 +32,7 @@ def main() -> int:
         raise SystemExit(f"no <student>/best folders in {args.folder}")
     print(f"{'model':<12}{'all':>8}{'colloquial':>12}{'modern':>8}{'MB':>8}{'syllables/s':>13}")
     for name, path in [("teacher", args.teacher), *((p.name, p / "best") for p in found)]:
-        tokenizer, model = AutoTokenizer.from_pretrained(path), load_student(path)
+        tokenizer, model = AutoTokenizer.from_pretrained(**source(path)), load_student(path)
         seg = Segmenter.from_loaded(model, tokenizer, device="cpu")
         seg.cut_many(texts[:8])  # warm up
         times = []

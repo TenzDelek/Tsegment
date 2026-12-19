@@ -144,7 +144,8 @@ Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set
    - `train/train.py --extra` reads both; `train/colab.ipynb` runs `ky-e3` with `tsegment_data_v3.tar.gz`.
 7. [x] **`ky-e3` checked, then benchmark v1 scored once (2026-12-19).** On the dev set ky-e3 scores 0.988 (news 0.984, colloquial 0.996) against 0.971 for ky-e2; 33 of 159 sentences still differ, down from 80. The full dev split of the training data is unchanged at 0.9890. On benchmark v1 Tsegment scores 0.975 against Botok's 0.925 (classical 0.972 / 0.954, colloquial 0.993 / 0.940, modern 0.968 / 0.899). The table and its caveats are in `docs/results.md`.
 8. [x] Licence of the KoichiYasuoka weights checked (`docs/research.md`; the upstream model states no licence, and the model card says so), package published as `tsegment` 0.1.0 on PyPI, model and card published at huggingface.co/tenzdelek/tsegment. The training data is not published anywhere.
-9. [ ] Share with OpenPecha.
+9. [x] **Small model (2026-12-19).** `train/distill.py` trained four small models to copy ky-e3. `bert-small` replaces it in version 0.3.0: benchmark v1 0.975 (ky-e3 0.975), about 16 times faster, 44 MB. See `docs/results.md`.
+10. [ ] Share with OpenPecha.
 
 **Word decisions (2026-12-19).** A phrase that is the sum of its parts is two words (D4): ཡོད་ མེད, ལུས་ ངག, དེ་ ལྟ་བུ (decided by the user), and by the same reasoning ལུས་ སེམས, དེ་ ཉིད, འདི་ སྐད, ག་ ལ, ཕྱག་ འཚལ, and a noun with its number (དུས་ གསུམ, ཕྱོགས་ བཅུ). One word: མ་ཟད, མ་གཏོགས, གང་རུང, ཇི་སྲིད, ཡི་རང, ཁྱོད་རང, ཆེན་མོ.
 

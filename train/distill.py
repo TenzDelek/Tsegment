@@ -25,7 +25,7 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-from students import STUDENTS, build, load_student
+from students import STUDENTS, TEACHER, build, load_student, source
 from transformers import AutoModelForTokenClassification, AutoTokenizer, get_linear_schedule_with_warmup
 
 from train import ROOT, collate, evaluate, load_rows, make_batches, make_examples  # also sets sys.path
@@ -81,7 +81,7 @@ class Student:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--teacher", default="tenzdelek/tsegment", help="Hugging Face id or local folder")
+    ap.add_argument("--teacher", default=TEACHER, help="Hugging Face id or local folder")
     ap.add_argument("--students", nargs="+", default=list(STUDENTS), choices=list(STUDENTS))
     ap.add_argument("--train", type=Path, default=ROOT / "data/train/tsegment_train_v2.jsonl")
     ap.add_argument("--dev", type=Path, default=ROOT / "data/dev/tsegment_dev_v2.jsonl")
@@ -114,8 +114,8 @@ def main() -> int:
         log.flush()
 
     say(f"teacher {args.teacher} on {device}; args {vars(args)}")
-    tokenizer = AutoTokenizer.from_pretrained(args.teacher)
-    teacher = AutoModelForTokenClassification.from_pretrained(args.teacher, dtype=torch.float32).to(device).eval()
+    tokenizer = AutoTokenizer.from_pretrained(**source(args.teacher))
+    teacher = AutoModelForTokenClassification.from_pretrained(**source(args.teacher), dtype=torch.float32).to(device).eval()
 
     enc = UnitEncoder(tokenizer)
     rows = load_rows(args.train)

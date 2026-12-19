@@ -1,7 +1,7 @@
 """Upload a trained model and its card to the Hugging Face Hub.
 
     hf auth login                      # once, with a token that can write
-    python scripts/publish_model.py --model models/ky-e3 --repo tenzdelek/tsegment --private
+    python scripts/publish_model.py --model models/students/bert-small/best --repo tenzdelek/tsegment --private
 
 The card is train/model_card.md. Leave out --private to make a new repository
 public; an existing repository keeps the visibility it has.

@@ -1,5 +1,24 @@
 # Results: Tsegment on benchmark v1
 
+## The released model: `bert-small` (since version 0.3.0)
+
+A BERT with 4 layers and width 256 (10.9M parameters, 44 MB), trained by `train/distill.py` to copy `ky-e3`, the earlier 434 MB model. Boundary F1 with particles:
+
+| Segmenter | Classical | Colloquial | Modern | All | All, ids 1–500 | Moore & Li, words only | Syllables/s |
+|---|---|---|---|---|---|---|---|
+| Botok 1.1.7 | 0.954 | 0.940 | 0.899 | 0.925 | 0.921 | 0.704 | 8,300 |
+| Tsegment, large (`ky-e3`) | 0.972 | 0.993 | 0.968 | 0.975 | 0.973 | 0.801 | 2,100 |
+| **Tsegment (`bert-small`)** | **0.969** | **0.992** | **0.969** | **0.975** | **0.972** | **0.797** | **33,500** |
+
+- **How it was chosen.** Four small models were trained. On the 29,680-row dev split of the training data they scored 0.9890 (`bert-small`), 0.9887 (`bilstm-2l`), 0.9885 (`bert-3l`) and 0.9863 (`bilstm`), against 0.9890 for `ky-e3`. `bert-small` was picked on those scores and on its speed.
+- **The benchmark was scored once for `bert-small`** (2026-12-19), after it was chosen. The rule was set before scoring: replace the large model if the small one is within 0.005 of it. The other three small models were not scored on the benchmark.
+- **On unfamiliar text it may be slightly weaker:** 0.797 against 0.801 on Moore & Li. The set has only 99 sentences, so the gap is not conclusive.
+- Speed was measured on the 159 dev set sentences, on the CPU of an M3 Mac.
+
+Everything below is about the large model, `ky-e3`.
+
+# The large model: `ky-e3`
+
 Scored 2026-12-19, once, with `eval/score.py` on `data/test/benchmark_v1.jsonl` (900 sentences, 300 per type).
 The model is `ky-e3`: `KoichiYasuoka/bert-base-tibetan`, fine-tuned for one epoch on the unified training data plus news and colloquial sentences. The raw scorer output is in `eval/results/`.
 
@@ -52,6 +71,6 @@ On whole words Tsegment is the best of the four. In the "with particles" view BE
 ## Reproduce
 
 ```
-python eval/score.py data/test/benchmark_v1.jsonl --segmenter tsegment --model models/ky-e3
+python eval/score.py data/test/benchmark_v1.jsonl --segmenter tsegment --model tenzdelek/tsegment
 python eval/score.py data/test/benchmark_v1.jsonl --segmenter botok
 ```
