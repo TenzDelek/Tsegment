@@ -31,3 +31,6 @@ python eval/score.py data/devset/dev_v1.jsonl --segmenter tsegment --model model
 | Botok | 0.904 | 0.939 | 0.916 |
 | Tsegment ky-e1 (before the training data was unified) | 0.916 | 0.943 | 0.925 |
 | Tsegment ky-e2 (unified training data) | 0.967 | 0.977 | 0.971 |
+| Tsegment ky-e3 (plus news and colloquial training sentences) | 0.984 | 0.996 | 0.988 |
+
+Some of the words that ky-e2 got wrong here went into the word lists for ky-e3, so the ky-e3 row is not an independent test. The benchmark is.

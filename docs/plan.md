@@ -136,11 +136,12 @@ Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set
    | ky-e1 (old data) | 0.916 | 0.943 | 0.925 |
    | ky-e2 (unified data) | 0.967 | 0.977 | 0.971 |
 
-6. [ ] **Add in-domain training sentences, then retrain as `ky-e3`.** ky-e2 still differs from the dev set in 80 of 159 sentences, and nearly every difference is an extra cut (precision 0.948, recall 0.995). The training data is classical and dictionary text, so the model is unsure about news words: in 10,231 new VOT sentences it wrote མི་མང joined 91 times and cut 100 times, ལས་གཞི 42 and 99, ལས་བྱེད 11 and 40, and it cut 580 of 776 four-syllable personal names in two. It also reads the colloquial question `ཡོད་ པས` as `ཡོད་པ+ས`. Two new training files fix this:
+6. [x] **Add in-domain training sentences, then retrain as `ky-e3`.** ky-e2 still differs from the dev set in 80 of 159 sentences, and nearly every difference is an extra cut (precision 0.948, recall 0.995). The training data is classical and dictionary text, so the model is unsure about news words: in 10,231 new VOT sentences it wrote མི་མང joined 91 times and cut 100 times, ལས་གཞི 42 and 99, ལས་བྱེད 11 and 40, and it cut 580 of 776 four-syllable personal names in two. It also reads the colloquial question `ཡོད་ པས` as `ཡོད་པ+ས`. Two new training files fix this:
    - `data/train/news_silver.jsonl` (`scripts/news_rows.py`): the VOT sentences, cut by ky-e2 and then corrected with the word lists, the model's own majority, the suffix rule and the name rule. Sentences close to a benchmark or dev set row are left out.
    - `data/train/colloquial_rows.jsonl` (`scripts/colloquial_rows.py`): 6,000 colloquial sentences built from hand-cut pieces.
    - `train/train.py --extra` reads both; `train/colab.ipynb` runs `ky-e3` with `tsegment_data_v3.tar.gz`.
-7. [ ] Check `ky-e3` on the dev set against 0.971, then continue with Phase 7: score benchmark v1 once.
+7. [x] **`ky-e3` checked, then benchmark v1 scored once (2026-12-19).** On the dev set ky-e3 scores 0.988 (news 0.984, colloquial 0.996) against 0.971 for ky-e2; 33 of 159 sentences still differ, down from 80. The full dev split of the training data is unchanged at 0.9890. On benchmark v1 Tsegment scores 0.975 against Botok's 0.925 (classical 0.972 / 0.954, colloquial 0.993 / 0.940, modern 0.968 / 0.899). The table and its caveats are in `docs/results.md`.
+8. [ ] Rest of Phase 7: check the licence of the KoichiYasuoka weights, package for `pip install tsegment`, publish the model and the cards on Hugging Face, share with OpenPecha.
 
 **Word decisions (2026-12-19).** A phrase that is the sum of its parts is two words (D4): ཡོད་ མེད, ལུས་ ངག, དེ་ ལྟ་བུ (decided by the user), and by the same reasoning ལུས་ སེམས, དེ་ ཉིད, འདི་ སྐད, ག་ ལ, ཕྱག་ འཚལ, and a noun with its number (དུས་ གསུམ, ཕྱོགས་ བཅུ). One word: མ་ཟད, མ་གཏོགས, གང་རུང, ཇི་སྲིད, ཡི་རང, ཁྱོད་རང, ཆེན་མོ.
 

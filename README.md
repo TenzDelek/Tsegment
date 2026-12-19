@@ -4,7 +4,20 @@
 
 Tibetan writes no spaces between words. A tsek (་) separates syllables, but a word can be one syllable or several. Tsegment cuts Tibetan text into words.
 
-> **Status:** early stage. The test set and the scoring script come first. The model comes after.
+> **Status:** the model is trained and scored. Packaging for `pip install` and the model upload are next.
+
+## Results
+
+Boundary F1 on benchmark v1 (900 hand-cut sentences, 300 per type). Details and caveats are in [docs/results.md](docs/results.md).
+
+| Segmenter | Classical | Colloquial | Modern | All |
+|---|---|---|---|---|
+| Syllable (split at every tsek) | 0.776 | 0.833 | 0.753 | 0.779 |
+| BERT-UPOS (Yasuoka) | 0.902 | 0.926 | 0.889 | 0.902 |
+| Botok 1.1.7 | 0.954 | 0.940 | 0.899 | 0.925 |
+| **Tsegment** | **0.972** | **0.993** | **0.968** | **0.975** |
+
+The benchmark follows Tsegment's own rules ([docs/rules.md](docs/rules.md)), so part of the gap to other tools is a difference in rules.
 
 ## Why
 
@@ -22,8 +35,11 @@ Tsegment must stay free to use. It runs locally, with no paid API behind it.
 
 ```
 data/test/               hand-checked test sentences (JSONL)
+data/devset/             159 news and colloquial sentences for tuning
 docs/plan.md             project plan: phases, decisions, risks
 docs/research.md         base models, datasets and prior work, with sources
+docs/baselines.md        scores of the existing tools
+docs/results.md          Tsegment's scores, and how to read them
 docs/rules.md            segmentation rules and how sentences enter the benchmark
 eval/score.py            scores a segmenter against the test set
 scripts/draft_cuts.py    Botok's cut in the test-set format (for comparing tools)

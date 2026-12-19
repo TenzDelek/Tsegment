@@ -67,4 +67,4 @@ Every tool scores far lower here than on benchmark v1. This set has long, run-on
 
 ## Still to do
 
-- Tsegment itself is scored on this benchmark **once**, at release (Phase 7), alongside the three baselines above.
+- Done: Tsegment was scored on this benchmark once, on 2026-12-19. See `docs/results.md`.
