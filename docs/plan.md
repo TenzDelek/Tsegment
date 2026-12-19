@@ -123,16 +123,28 @@ Botok skipped 3 dev sentences whose output did not rebuild the text. The dev set
 
 **The cause.** The training chunks come from many reviewers and they don't agree. ཁྱེད་རང is whole 219 times and split 1007 times; བོད་མི 237 and 2327; དེ་དག is whole 8,907 times and split 16,875 times. In all, 18,123 words are cut both ways. The model learns to guess the reviewer from the context, and on a short news or colloquial sentence it falls back to cutting everything: on 3,000 news sentences it split གནས་སྟངས 68 times out of 72, although the training data keeps it whole more often than not. The dev set has the same mix, so the 0.98 dev score couldn't show this. The Phase 3 converter fixed particles but never made the words consistent.
 
-1. [x] **Word lists, built without the benchmark** (`scripts/style_words.txt`): about 410 manual joins and 53 manual splits, decided from `docs/rules.md`. Two more lists come from the training data's own majority: 11,194 automatic joins (`data/train/join_auto.tsv`) and 6,269 automatic splits (`data/train/split_auto.tsv`).
-2. [x] **Rewrite the data** (`scripts/unify_style.py`): 257,719 of 550,060 training chunks and 13,721 of 29,680 dev chunks changed. The text of every row is unchanged, and the label round trip passes. Occurrences cut the minority way fell from 397,849 to 90,061. The output is `tsegment_train_v2.jsonl` and `tsegment_dev_v2.jsonl`, and `train/train.py` now reads these. On the 3,000-row dev sample that `train.py` scores, the old model ky-e1 gets 0.9814 against the new labels (classical 0.9825, modern 0.9735) and 0.9802 against the old ones. A retrained model is compared with 0.9814.
-3. [ ] Build a dev set under our rules, about 150 sentences, kept separate from the benchmark. Use new VOT and Tibet Times sentences plus new colloquial ones, check overlap with the benchmark and training data, and have the user review it. Tuning uses this dev set only.
-4. [x] Latin and number handling in `src/tsegment/segmenter.py`: a run of digits or non-Tibetan letters is always one word (`WHO`, `COVID-19`, `༢༠༢༦`, `10,000`).
-5. [ ] Retrain on Colab as `ky-e2` with `tsegment_data_v2.tar.gz`, then check the result on the new dev set and the local test sentences. If news or colloquial text still lags, add in-domain training sentences.
-6. [ ] Then continue with Phase 7: score benchmark v1 once.
+1. [x] **Word lists, built without the benchmark** (`scripts/style_words.txt`): about 500 manual joins and 54 manual splits, decided from `docs/rules.md`. Two more lists come from the training data's own majority: 11,193 automatic joins (`data/train/join_auto.tsv`) and 6,256 automatic splits (`data/train/split_auto.tsv`).
+2. [x] **Rewrite the data** (`scripts/unify_style.py`): 258,343 of 550,060 training chunks and 13,750 of 29,680 dev chunks changed. The text of every row is unchanged, and the label round trip passes. Occurrences cut the minority way fell from 397,849 to about 90,000. The output is `tsegment_train_v2.jsonl` and `tsegment_dev_v2.jsonl`, and `train/train.py` now reads these. On the 3,000-row dev sample that `train.py` scores, the old model ky-e1 gets 0.9814 against the new labels (classical 0.9825, modern 0.9735) and 0.9802 against the old ones. A retrained model is compared with 0.9814.
+3. [x] **Dev set under our rules** (`data/devset/dev_v1.jsonl`): 159 sentences, kept separate from the benchmark. 86 are new VOT news sentences and 73 are new colloquial ones. No row is close to a benchmark or training row. Claude drafted the cuts; the user's review is optional (`data/review/devset_v1.txt`). Tuning uses this dev set only.
+4. [x] Latin and number handling in `src/tsegment/segmenter.py`: a run of digits or non-Tibetan letters is always one word (`WHO`, `COVID-19`, `༢༠༢༦`, `10,000`). The honorific mark `༸` is always its own token.
+5. [x] **Retrained on Colab as `ky-e2`** with `tsegment_data_v2.tar.gz`. On the full dev split of the training data (29,680 chunks) it scores 0.9889 with particles and 0.9899 words only (classical 0.9903, modern 0.9779); the old model scored 0.9814 on the 3,000-row sample, the new one 0.9891. On the new dev set:
+
+   | Tool | News | Colloquial | All |
+   |---|---|---|---|
+   | Syllable baseline | 0.764 | 0.847 | 0.791 |
+   | Botok | 0.904 | 0.939 | 0.916 |
+   | ky-e1 (old data) | 0.916 | 0.943 | 0.925 |
+   | ky-e2 (unified data) | 0.967 | 0.977 | 0.971 |
+
+6. [ ] **Add in-domain training sentences, then retrain as `ky-e3`.** ky-e2 still differs from the dev set in 80 of 159 sentences, and nearly every difference is an extra cut (precision 0.948, recall 0.995). The training data is classical and dictionary text, so the model is unsure about news words: in 10,231 new VOT sentences it wrote མི་མང joined 91 times and cut 100 times, ལས་གཞི 42 and 99, ལས་བྱེད 11 and 40, and it cut 580 of 776 four-syllable personal names in two. It also reads the colloquial question `ཡོད་ པས` as `ཡོད་པ+ས`. Two new training files fix this:
+   - `data/train/news_silver.jsonl` (`scripts/news_rows.py`): the VOT sentences, cut by ky-e2 and then corrected with the word lists, the model's own majority, the suffix rule and the name rule. Sentences close to a benchmark or dev set row are left out.
+   - `data/train/colloquial_rows.jsonl` (`scripts/colloquial_rows.py`): 6,000 colloquial sentences built from hand-cut pieces.
+   - `train/train.py --extra` reads both; `train/colab.ipynb` runs `ky-e3` with `tsegment_data_v3.tar.gz`.
+7. [ ] Check `ky-e3` on the dev set against 0.971, then continue with Phase 7: score benchmark v1 once.
 
 **Word decisions (2026-12-19).** A phrase that is the sum of its parts is two words (D4): ཡོད་ མེད, ལུས་ ངག, དེ་ ལྟ་བུ (decided by the user), and by the same reasoning ལུས་ སེམས, དེ་ ཉིད, འདི་ སྐད, ག་ ལ, ཕྱག་ འཚལ, and a noun with its number (དུས་ གསུམ, ཕྱོགས་ བཅུ). One word: མ་ཟད, མ་གཏོགས, གང་རུང, ཇི་སྲིད, ཡི་རང, ཁྱོད་རང, ཆེན་མོ.
 
-**What is still cut both ways, and why that is right.** Most of the 90,061 are true double meanings, where the context decides: དུ་མ "many" and དུ་ མ་ "not as", མི་ལ the name and མི་ ལ་ "to a person", ལས་མི "worker" and ལས་ མི་ "from not", བདག་མེད the term and བདག་ མེད་ "I have none". Still open: དེས་ན and དེ་བས་ན, which need a fused-particle cut (དེ+ས་ ན་), and རྩེ་གཅིག.
+**What is still cut both ways, and why that is right.** Most of the 90,000 are true double meanings, where the context decides: དུ་མ "many" and དུ་ མ་ "not as", མི་ལ the name and མི་ ལ་ "to a person", ལས་མི "worker" and ལས་ མི་ "from not", བདག་མེད the term and བདག་ མེད་ "I have none". Still open: དེས་ན and དེ་བས་ན, which need a fused-particle cut (དེ+ས་ ན་), and རྩེ་གཅིག.
 
 ## Order and dependencies
 

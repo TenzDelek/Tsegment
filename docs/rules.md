@@ -137,3 +137,14 @@ Where it is unclear whether a phrase is a name (`མཁར་ གཡུ་བུ
 - A title is one word (D5), but a fused particle inside it is still cut: `འབྲས་དཀར་ བསམ་པ+འི་ དོན་གྲུབ་`.
 - Verb plus manner suffix is one word: `བྱེད་སྟངས་`. `འགོ་ཚུགས་` (begin) is one verb.
 
+
+### D8. Cases settled while building the dev set (2026-12-19)
+- The honorific mark `༸` is its own token (R8): `༸ གོང་ས་ མཆོག་`. The segmenter enforces this, because the training data almost never cuts it.
+- A verb or noun with ཐབས, སྟངས or ལུགས is one word, as with `བྱེད་སྟངས་` (D7): `གཏོང་ཐབས་`, `ཡོད་ལུགས་`, `བྱུང་ལུགས་`.
+- `ལྷག་པར་` (especially) is one word; the ར is no longer felt as a particle.
+- A phrase that is the sum of its parts is two words (D4): `ཡོད་ མེད་`, `ལུས་ ངག་`, `དེ་ ལྟ་བུ་`, `དེ་ དག་`.
+- Fixed time and linking words are one word: `དེ་སྔོན་`, `དེ་རྗེས་`, `འདི་ལོ་`, `ཉིན་ལྟར་`, `ལོ་ལྟར་`, `འབྲེལ་ཡོད་`, `ཁག་ཅིག་`, `གལ་ཆེན་པོ་`.
+- Colloquial words are one word: `ཨ་ནི་`, `ཧ་གོ་`, `ཞེ་དྲག་`, `དགོང་དག་`, `པ་ལགས་`.
+- The colloquial question ending is a particle of its own (R3), not a fused ས: `ཡོད་ པས`, `རེད་ པས`, `འདུག་ གས`, `སོང་ ངམ`.
+- The parts of a personal name are one word (D5), with the honorific outside: `བསྟན་འཛིན་དབང་འདུས་ ལགས་`.
+- A request with རོགས is verb plus auxiliary (R5): `ཕེབས་ རོགས་`.

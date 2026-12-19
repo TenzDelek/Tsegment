@@ -17,6 +17,7 @@ from typing import Optional
 from .encoding import UnitEncoder
 from .labels import DIGIT, LETTER, TAGS, decode, unit_starts
 
+_MARK = "\u0F38"
 _INNER_ANY = set("-'’")  # join letters or digits: COVID-19, don't
 _INNER_NUM = set(".,:/")  # join digits only: 1.5, 10,000, 12:30
 
@@ -104,7 +105,8 @@ class Segmenter:
         prepared, jobs = [], []
         for ti, text in enumerate(texts):
             compact, after_space = _compact(text)
-            starts = unit_starts(compact)
+            # A space always starts a new unit (D2), also after a syllable with no tsek: `འདུག གོམ་`.
+            starts = sorted(set(unit_starts(compact)) | after_space)
             units = [compact[a:b] for a, b in zip(starts, starts[1:] + [len(compact)])]
             forced = {k for k, a in enumerate(starts) if a in after_space}
             prepared.append((units, forced, ["B"] * len(units)))
@@ -133,6 +135,8 @@ class Segmenter:
         for units, forced, tags in prepared:
             first, inside = _runs(units)
             tags = ["B" if k in first else "I" if k in inside else t for k, t in enumerate(tags)]
+            # The honorific mark ༸ is its own token (R8).
+            tags = ["B" if u == _MARK or (k and units[k - 1] == _MARK) else t for k, (u, t) in enumerate(zip(units, tags))]
             tags = ["B" + t[1:] if (k == 0 or k in forced) else t for k, t in enumerate(tags)]
             out.append(decode(units, tags))
         return out

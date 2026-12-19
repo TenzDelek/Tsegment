@@ -106,6 +106,8 @@ def main() -> int:
     ap.add_argument("--model", default="KoichiYasuoka/bert-base-tibetan")
     ap.add_argument("--train", type=Path, default=ROOT / "data/train/tsegment_train_v2.jsonl")
     ap.add_argument("--dev", type=Path, default=ROOT / "data/dev/tsegment_dev_v2.jsonl")
+    ap.add_argument("--extra", nargs="*", default=[], metavar="FILE[:N]",
+                    help="more training files, each used N times (default 1): news_silver.jsonl:3")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--epochs", type=float, default=1.0)
     ap.add_argument("--batch-size", type=int, default=32)
@@ -141,6 +143,12 @@ def main() -> int:
 
     enc = UnitEncoder(tokenizer)
     train_rows = load_rows(args.train, args.max_train, args.seed)
+    for spec in args.extra:
+        name, _, times = spec.rpartition(":")
+        name, times = (name, int(times)) if times.isdigit() and name else (spec, 1)
+        extra = load_rows(Path(name))
+        train_rows += extra * times
+        print(f"extra: {len(extra):,} rows x {times} from {name}")
     dev_rows = load_rows(args.dev)
     dev_sample = random.Random(args.seed).sample(dev_rows, min(args.eval_rows, len(dev_rows)))
     examples, skipped = make_examples(train_rows, enc)

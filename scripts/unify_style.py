@@ -18,6 +18,7 @@ one cut per word and applies it everywhere.
         most of the time is kept whole everywhere
     J4  the suffixes ཅན མཁན ཤོས join the word before them          (R1)
     J5  regroup: བོད་ མི་ མང་ becomes བོད་ མི་མང་, not བོད་མི་ མང་    (D4)
+    W1  a final ར that is no longer a particle: ལྷག་པར་, not ལྷག་པ+ར་    (D8)
     S5  automatic splits, the mirror of J3: a word that is glued in a few
         rows but cut in at least 80% of its occurrences is cut everywhere,
         the way it is cut most often: ན་ནི་ becomes ན་ ནི་
@@ -350,6 +351,20 @@ def number_pass(words, stats):
     return out
 
 
+# Words where a final ར is no longer felt as a particle: ལྷག་པར་, not ལྷག་པ+ར་.
+WHOLE = {("ལྷག", "པར")}
+
+
+def whole_pass(words, stats):
+    out = []
+    for w in words:
+        if len(w.parts) == 2 and syls(w.parts[0] + w.parts[1]) in WHOLE:
+            stats["W1 " + "་".join(syls(w.parts[0] + w.parts[1]))] += 1
+            w = Word([w.parts[0] + w.parts[1]], w.spaced)
+        out.append(w)
+    return out
+
+
 def suffix_pass(words, stats):
     out: list[Word] = []
     for w in words:
@@ -442,6 +457,7 @@ def unify(row, lists, stats):
     words = join_pass(words, lex, initial, free, verbish, stats, "J2/J3 join")
     words = suffix_pass(words, stats)
     words = regroup_pass(words, regroup, stats)
+    words = whole_pass(words, stats)
     return render(words)
 
 
@@ -522,7 +538,7 @@ def main() -> int:
         for k in ("chunks", "chunks changed"):
             print(f"  {k:<22}{st[k]:>10,}")
         for k, v in sorted(st.items()):
-            if k[:2] in ("S1", "S2", "S3", "S4", "S5", "J1", "J2", "J4", "J5"):
+            if k[:2] in ("S1", "S2", "S3", "S4", "S5", "J1", "J2", "J4", "J5", "W1"):
                 print(f"  {k:<22}{v:>10,}")
         for title, mark in (("most joined", "  "), ("most cut by S5", "- "), ("held back by a guard", "! ")):
             words = sorted(((v, k) for k, v in st.items() if k.startswith(mark)), reverse=True)
