@@ -20,7 +20,7 @@ Code, benchmark and rules: https://github.com/TenzDelek/Tsegment
 ## Use
 
 ```bash
-pip install git+https://github.com/TenzDelek/Tsegment
+pip install tsegment
 ```
 
 ```python

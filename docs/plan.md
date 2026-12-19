@@ -1,6 +1,6 @@
 # Tsegment project plan
 
-> **Where we are (2026-12-19):** Phases 1–6 are done. Phase 7: the benchmark is scored (`docs/results.md`) and the package is ready; the model upload to the Hugging Face Hub and the release on PyPI are left.
+> **Where we are (2026-12-19):** Phases 1–6 are done. Phase 7: the benchmark is scored (`docs/results.md`), the package is ready and the model is public at huggingface.co/tenzdelek/tsegment; the release on PyPI and sharing with OpenPecha are left.
 
 ## Context
 

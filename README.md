@@ -4,12 +4,10 @@
 
 Tibetan writes no spaces between words. A tsek (་) separates syllables, but a word can be one syllable or several. Tsegment cuts Tibetan text into words.
 
-> **Status:** version 0.1. The model is trained and scored. Until it is uploaded to the Hugging Face Hub, pass your own model folder to `load()`.
-
 ## Install and use
 
 ```bash
-pip install git+https://github.com/TenzDelek/Tsegment
+pip install tsegment
 ```
 
 ```python
@@ -25,7 +23,7 @@ cut("ང་ཚོ་སློབ་གྲྭར་འགྲོ་གི་ཡི
 # 'ང་ ཚོ་ སློབ་གྲྭ+ར་ འགྲོ་ གི་ ཡིན །'
 ```
 
-The model (about 430 MB) is downloaded from the Hugging Face Hub on first use and runs on a CPU. To use a local folder or another model, call `tsegment.load("path/to/model")` first, or set the `TSEGMENT_MODEL` environment variable.
+The model ([tenzdelek/tsegment](https://huggingface.co/tenzdelek/tsegment), about 430 MB) is downloaded from the Hugging Face Hub on first use and runs on a CPU. To use a local folder or another model, call `tsegment.load("path/to/model")` first, or set the `TSEGMENT_MODEL` environment variable.
 
 From the command line:
 
